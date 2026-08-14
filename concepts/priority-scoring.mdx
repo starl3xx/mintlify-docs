@@ -1,0 +1,90 @@
+---
+title: "Priority Scoring: Rank Your Outreach Targets"
+sidebarTitle: "Priority Scoring"
+description: "Understand how Walletlink calculates a priority score for each wallet by combining token holdings with social reach, so you can focus on the highest-impact targets."
+---
+
+Not all wallets with a social profile are equally worth reaching out to. A wallet holding $500,000 in your token whose owner has 50,000 Farcaster followers is a very different prospect from one holding $10 with 12 followers. Priority scoring is Walletlink's way of surfacing the most strategically valuable targets in your holder list automatically—so your BD and marketing teams can work down the list in the right order without spending time manually sorting data.
+
+## What Goes Into the Score
+
+Every wallet that has both a token holding value and a Farcaster follower count receives a priority score. The formula combines two dimensions:
+
+- **Holdings** — the dollar value of the wallet's position, taken directly from the `value` or `balance` column in your uploaded CSV.
+- **Social reach** — the wallet's Farcaster follower count, transformed with a base-10 logarithm to prevent accounts with millions of followers from drowning out everyone else.
+
+The resulting score is:
+
+```
+priority_score = holdings × log₁₀(fc_followers + 1)
+```
+
+The `+ 1` inside the logarithm ensures wallets with zero Farcaster followers score zero rather than producing a mathematical error, and the log scale means each order-of-magnitude increase in followers (10 → 100 → 1,000 → 10,000) adds a fixed increment to the multiplier rather than inflating scores unboundedly.
+
+<Info>
+  Priority scoring requires **Farcaster follower counts**, which are a Pro feature. Follower counts come from the Neynar API and are stored alongside each Farcaster profile in the social graph.
+</Info>
+
+## Understanding the Score in Practice
+
+Because the score is a product of holdings and log-scaled reach, the two dimensions interact in predictable and useful ways:
+
+<CardGroup cols={2}>
+  <Card title="High holdings, moderate reach" icon="wallet">
+    A wallet holding $250,000 with 1,000 Farcaster followers scores: `250,000 × log₁₀(1,001) ≈ 750,000`. A substantial holder who is active in the Farcaster community.
+  </Card>
+  <Card title="Moderate holdings, high reach" icon="users">
+    A wallet holding $5,000 with 50,000 followers scores: `5,000 × log₁₀(50,001) ≈ 23,500`. An influential voice whose endorsement may be worth more than their bag size suggests.
+  </Card>
+  <Card title="Large holdings, no social" icon="circle-xmark">
+    A wallet with no Farcaster account scores **0** regardless of holdings, since there is no social vector to act on. These wallets still appear in your results but are sorted below scored entries.
+  </Card>
+  <Card title="High reach, no holdings" icon="megaphone">
+    A wallet with 100,000 followers but zero holdings also scores **0**. This guards against amplifiers who have no actual skin in the game.
+  </Card>
+</CardGroup>
+
+## How Holdings Are Detected
+
+Walletlink automatically scans your uploaded CSV for a holdings column—you do not need to rename or reformat it. The parser recognizes common column names including:
+
+- `value`, `balance`, `holdings`
+- `peak index dtf value`
+- Any column whose values look like dollar amounts or token quantities
+
+When a holdings column is found, the numeric value is used as-is in the priority score calculation. Dollar formatting (commas, `$` symbols) is stripped automatically.
+
+<Note>
+  If your CSV does not include a holdings or value column, priority scores will not be calculated. All other social profile data is still returned—you will just see empty cells in the Priority Score column.
+</Note>
+
+## Sorting and Filtering by Priority
+
+Your results table defaults to showing all wallets, but you can focus your attention immediately using two controls:
+
+<CardGroup cols={2}>
+  <Card title="Sort by Priority" icon="arrow-down-wide-short">
+    Click the Priority column header to sort your results by score descending. The wallets most worth contacting rise to the top.
+  </Card>
+  <Card title="Top Influencers filter" icon="star">
+    Enable the **Top Influencers** filter to show only wallets with 1,000 or more Farcaster followers. This is a quick way to isolate holders with genuine social audiences, regardless of holdings size.
+  </Card>
+</CardGroup>
+
+## Exporting Prioritized Results
+
+When you export your results to CSV, the file is automatically sorted by priority score descending. This means the first rows are always your highest-value targets, ready to paste directly into an outreach tracker or CRM.
+
+The export includes all columns: wallet address, ENS name, Twitter handle, Farcaster username and follower count, Farcaster FID, Lens handle, GitHub username, the data sources that found each record, your original holdings value, and the computed priority score.
+
+<Tip>
+  Use the **Twitter List export** alongside priority sorting to build a curated list of your top holders for a private Twitter/X list—a lightweight way to monitor what your most valuable holders are saying without a full CRM.
+</Tip>
+
+## What Priority Scoring Is Not
+
+Priority scoring is a heuristic for **outreach prioritization**, not a measure of influence, wealth, or investment quality. A few things to keep in mind:
+
+- The score only reflects the Farcaster follower count visible at the time of lookup. Twitter follower counts are not included in the score formula, though Twitter handles appear in your results.
+- Holdings values come directly from your CSV. Walletlink does not independently verify on-chain balances—if your source data is stale, the score reflects that.
+- Wallets without a Farcaster account score zero. This does not mean they are unimportant—a large holder with only a Twitter presence is still a valuable target, just not automatically ranked.

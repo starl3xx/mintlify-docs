@@ -1,47 +1,123 @@
 ---
-title: "Quickstart"
-description: "Begin with a guide on the fastest path to a successful outcome"
+title: "Get Started with Walletlink"
+sidebarTitle: "Quickstart"
+description: "Upload your first wallet list, run a social lookup, and export enriched results — all in under five minutes, no account required."
 ---
 
-Describe how someone begins using your product. What is the first thing they need to do? Are there any prerequisites?
-
-A quickstart should take someone from zero to using your product. They'll get a quick win and a sense of what they can accomplish.
-
-## Prerequisites
-
-Before you begin, you must have:
-
-- Requirement one (for example, Node.js 18+, a free account, an API key)
-- Requirement two (for example, a compatible device, a compatible browser, a compatible operating system)
-
-## Get started
+Walletlink requires no account and no configuration to run your first lookup. This guide walks you through everything from opening the app to downloading your enriched CSV. If you want to save your results or work with larger lists, you'll sign in with a magic link partway through — it takes about ten seconds.
 
 <Steps>
-  <Step title="Install">
-    Describe how to install your product or sign up.
+  <Step title="Open Walletlink">
+    Navigate to [walletlink.social](https://walletlink.social) in your browser. You'll land directly on the upload page — there's no dashboard or onboarding flow to click through.
 
-    ```bash
-    npm install your-package
-    ```
+    <Note>
+      The Free tier lets you look up 500 wallets per lookup with unlimited lookups and a full CSV export. No login is required to get started.
+    </Note>
   </Step>
-  <Step title="Configure">
-    Describe any setup or configuration needed before first use.
 
-    ```bash
-    your-cli init
-    ```
+  <Step title="Sign in with a magic link (optional)">
+    If you want to save your lookup history or unlock Pro features after upgrading, sign in before you upload. Enter your email address in the sign-in field and click **Send link**. Open the email and click the link — you're authenticated with no password required.
+
+    <Tip>
+      You can skip sign-in and run a lookup anonymously. You'll still get full CSV export; you just won't be able to save or reload the lookup later.
+    </Tip>
   </Step>
-  <Step title="Run it">
-    Show the first thing a user does to see it working.
 
-    ```bash
-    your-cli start
+  <Step title="Prepare your CSV">
+    Create a CSV (or Excel `.xlsx`) file with one row per wallet address. Your file must include a column named `wallet` or `address` — Walletlink auto-detects either name.
+
+    ```csv
+    wallet,label
+    0xd8dA6BF26964aF9D7eEd9e03E53415D37aA96045,vitalik
+    0xAbCd1234AbCd1234AbCd1234AbCd1234AbCd1234,holder_2
+    0x742d35Cc6634C0532925a3b8D4C9B8a5e0f1234,holder_3
     ```
+
+    Optionally include a holdings or value column (for example, `balance`, `holdings`, or `value`). Walletlink detects it automatically and uses it to calculate outreach priority scores.
+
+    ```csv
+    wallet,balance
+    0xd8dA6BF26964aF9D7eEd9e03E53415D37aA96045,125000.00
+    0xAbCd1234AbCd1234AbCd1234AbCd1234AbCd1234,8400.50
+    ```
+
+    <Note>
+      The Free tier processes up to 500 wallets per lookup. Upgrade to Pro ($99 one-time) for 5,000 wallets per lookup, or Unlimited ($249 one-time) for no per-lookup cap.
+    </Note>
+  </Step>
+
+  <Step title="Upload your file and configure the lookup">
+    Drag your CSV or Excel file onto the upload area, or click it to open a file picker. Walletlink detects the wallet column and shows a summary of how many addresses it found.
+
+    Before starting, you can toggle two optional settings:
+
+    - **ENS onchain lookup** — queries ENS text records directly on-chain for the most accurate Twitter and GitHub handles. This is slower for large lists but produces the highest-quality results. Available on Pro and Unlimited.
+    - **Save to history** — saves this lookup to your account so you can reload it later. Requires sign-in. Free accounts store 1 saved lookup; Pro and Unlimited store full history.
+
+    <Warning>
+      If your file contains more wallets than your tier allows, Walletlink shows a warning banner before you start. The lookup will be truncated to your tier's per-lookup limit.
+    </Warning>
+  </Step>
+
+  <Step title="Start the lookup and watch progress">
+    Click **Start Lookup**. Walletlink creates a background job and begins processing your wallets through four stages:
+
+    | Stage | What happens |
+    |-------|-------------|
+    | **Cache** | Checks the 24-hour result cache and the permanent social graph for wallets already resolved. |
+    | **Farcaster** | Queries Neynar's batch API to find Farcaster usernames, follower counts, and linked Twitter handles for up to 200 wallets per request. |
+    | **Web3.bio** | Enriches wallets not yet matched with Twitter with cross-platform profile data (ENS, Lens, GitHub). |
+    | **ENS** | Optionally reads on-chain ENS text records for verified `com.twitter` and `com.github` handles. |
+
+    A live progress bar shows how many wallets have been processed. You can close the tab and come back — the job keeps running in the background, and your progress is saved automatically.
+
+    <Tip>
+      Enable browser notifications before closing the tab. You'll receive a notification the moment your lookup finishes.
+    </Tip>
+  </Step>
+
+  <Step title="Review your results">
+    When processing is complete, results appear in a sortable table. Each row shows:
+
+    - **Wallet** — truncated address with one-click copy
+    - **ENS name** — for example, `vitalik.eth`
+    - **Twitter/X** — handle with a direct link
+    - **Farcaster** — username, follower count, and FID
+    - **Holdings** — from your uploaded value column (if included)
+    - **Priority score** — a five-bar indicator combining holdings and social reach
+
+    Use the filter controls to narrow your results:
+
+    - **Twitter only** — show only wallets with a confirmed Twitter/X handle
+    - **Top influencers** — show only Farcaster accounts with 1,000 or more followers
+    - **Sort by** — switch between Priority score, Holdings, or Farcaster followers
+  </Step>
+
+  <Step title="Export your results">
+    When you're ready to act on your data, choose an export format:
+
+    - **Download CSV** — the full enriched dataset sorted by priority score, including all resolved columns (wallet, ENS, holdings, Twitter, Farcaster, follower count, priority score, and sources).
+    - **Download Twitter list (.txt)** — a plain-text file with one `@handle` per line, formatted for direct bulk import into a Twitter/X List.
+
+    <Tip>
+      Use the Twitter list export to create a private Twitter List of your target holders. This lets you monitor their activity without following them publicly.
+    </Tip>
   </Step>
 </Steps>
 
-<Tip>
-  Give people a way to get help. This could be a link to a support page, a chat with a customer support agent, or a forum for your product.
+## What to do next
 
-  Example: Need help? Reach out to us at [support@yourcompany.com](mailto:support@yourcompany.com).
-</Tip>
+<CardGroup cols={2}>
+  <Card title="Upload Wallets Guide" icon="file-csv" href="/guides/upload-wallets">
+    Learn how to prepare large wallet lists, import contract holders, and work with Excel files.
+  </Card>
+  <Card title="Contract Import" icon="file-import" href="/guides/contract-import">
+    Pull holder lists directly from any NFT or ERC-20 contract on Ethereum, Base, or Robinhood Chain.
+  </Card>
+  <Card title="Priority Scoring" icon="chart-bar" href="/concepts/priority-scoring">
+    Understand how Walletlink calculates outreach priority and how to use it to rank your targets.
+  </Card>
+  <Card title="API Reference" icon="code" href="/api-reference/overview">
+    Integrate wallet-to-social resolution into your own pipelines with the Walletlink API.
+  </Card>
+</CardGroup>

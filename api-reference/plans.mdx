@@ -1,0 +1,116 @@
+---
+title: "API Subscription Plans for Walletlink"
+sidebarTitle: "Plans"
+description: "Compare Developer, Startup, and Enterprise API plans. Choose the right rate limits, daily quotas, and batch sizes for your integration."
+---
+
+Walletlink offers three API subscription plans to match your integration's scale — from early-stage projects to high-volume production workloads. All plans provide access to the full suite of v1 endpoints; they differ in rate limits, daily and monthly quotas, and the maximum batch size you can pass to `POST /api/v1/batch`.
+
+## Plan Comparison
+
+| Plan | Price | Rate Limit | Daily Requests | Monthly Requests | Batch Size |
+|------|-------|-----------|----------------|-----------------|------------|
+| **Developer** | $49 / month | 60 req/min | 5,000 | 50,000 | 50 wallets |
+| **Startup** | $199 / month | 300 req/min | 50,000 | 500,000 | 200 wallets |
+| **Enterprise** | $799 / month | 1,000 req/min | Unlimited | Unlimited | 1,000 wallets |
+
+<Note>
+Credit costs vary by endpoint: single-wallet lookups cost **1 credit**, batch requests cost **1 credit per wallet**, and reverse lookups cost **2 credits** each. Stats and usage checks are always free.
+</Note>
+
+## Developer Plan
+
+The Developer plan is designed for building and testing integrations. At 60 requests per minute and a daily cap of 5,000 requests, it covers most development and low-volume production scenarios.
+
+<CardGroup cols={2}>
+  <Card title="Rate limit" icon="gauge">
+    60 requests per minute
+  </Card>
+  <Card title="Daily quota" icon="calendar-day">
+    5,000 requests per day
+  </Card>
+  <Card title="Monthly quota" icon="calendar">
+    50,000 requests per month
+  </Card>
+  <Card title="Batch size" icon="layer-group">
+    Up to 50 wallets per batch call
+  </Card>
+</CardGroup>
+
+**Best for:** side projects, internal tools, MVPs, and early-stage integrations that don't yet have large volumes.
+
+## Startup Plan
+
+The Startup plan provides five times the throughput and ten times the daily quota of the Developer plan — ideal for growing products that need reliable performance under real user load.
+
+<CardGroup cols={2}>
+  <Card title="Rate limit" icon="gauge">
+    300 requests per minute
+  </Card>
+  <Card title="Daily quota" icon="calendar-day">
+    50,000 requests per day
+  </Card>
+  <Card title="Monthly quota" icon="calendar">
+    500,000 requests per month
+  </Card>
+  <Card title="Batch size" icon="layer-group">
+    Up to 200 wallets per batch call
+  </Card>
+</CardGroup>
+
+**Best for:** production SaaS products, portfolio tools, and BD platforms with consistent daily traffic.
+
+## Enterprise Plan
+
+The Enterprise plan removes daily and monthly quotas entirely, raises the rate limit to 1,000 requests per minute, and supports batches of up to 1,000 wallets — designed for data pipelines, large-scale enrichment jobs, and enterprise integrations.
+
+<CardGroup cols={2}>
+  <Card title="Rate limit" icon="gauge">
+    1,000 requests per minute
+  </Card>
+  <Card title="Daily quota" icon="calendar-day">
+    Unlimited
+  </Card>
+  <Card title="Monthly quota" icon="calendar">
+    Unlimited
+  </Card>
+  <Card title="Batch size" icon="layer-group">
+    Up to 1,000 wallets per batch call
+  </Card>
+</CardGroup>
+
+**Best for:** data enrichment pipelines, large airdrop tools, and any application that needs to resolve tens of thousands of wallets per day.
+
+## Choosing a Plan
+
+<Accordion title="I'm just building a prototype">
+Start with the **Developer** plan. The 5,000 daily request cap is enough to test every endpoint and validate your integration before you scale up. You can upgrade at any time.
+</Accordion>
+
+<Accordion title="My app resolves wallets in response to user actions">
+The **Startup** plan is usually the right fit here. 300 requests per minute handles spikes from multiple concurrent users, and 500,000 monthly requests covers most growing SaaS products.
+</Accordion>
+
+<Accordion title="I need to process large batches overnight or run enrichment jobs">
+Use the **Enterprise** plan. Unlimited daily/monthly quotas mean you can run full-collection enrichment jobs without worrying about hitting caps. The 1,000-wallet batch size also minimizes API call overhead for bulk processing.
+</Accordion>
+
+<Accordion title="How do rate limits work across multiple API keys?">
+Rate limits and quotas are enforced at the **account level**, not the individual key level. If you create multiple API keys under the same account, all keys share the same minute, daily, and monthly buckets. See [Rate Limits](/api-reference/rate-limits) for full details.
+</Accordion>
+
+## Getting Started
+
+To subscribe to a plan and receive your first API key, call the key creation endpoint:
+
+```bash
+curl -X POST https://walletlink.social/api/developer/keys \
+  -H "Content-Type: application/json" \
+  -d '{"email": "you@example.com", "name": "My Integration", "plan": "developer"}'
+```
+
+The response includes your `api_key` — save it immediately, as it is only shown once.
+
+<Tip>
+See [Managing API Keys](/api-reference/managing-api-keys) for instructions on listing, rotating, and revoking keys.
+</Tip>

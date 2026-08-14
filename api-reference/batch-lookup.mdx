@@ -1,0 +1,232 @@
+---
+title: "Batch Wallet Lookup — Resolve Multiple Addresses"
+sidebarTitle: "Batch Lookup"
+description: "Resolve up to 1,000 Ethereum wallet addresses in a single request. Returns an ordered array of social profiles, with null for any address not found."
+---
+
+The batch lookup endpoint lets you resolve multiple Ethereum wallet addresses to their social profiles in one API call, making it far more efficient than calling the single wallet endpoint in a loop. You send a JSON array of addresses and receive an ordered array of results back — one entry per input address, preserving the original order. Addresses without any indexed social profiles return `null` at their position, so you always know exactly which wallets had data and which did not.
+
+<Note>
+  This endpoint costs **1 credit per wallet** in the request. A batch of 50 wallets costs 50 credits. Duplicate addresses in your input are deduplicated before querying, so you are only charged for unique addresses. The maximum batch size depends on your plan: **Developer — 50**, **Startup — 200**, **Enterprise — 1,000**.
+</Note>
+
+## Endpoint
+
+```
+POST https://walletlink.social/api/v1/batch
+```
+
+## Request Headers
+
+<ParamField header="Authorization" type="string" required>
+  Your API key prefixed with `Bearer`. Example: `Bearer wts_live_xxxxxxxx`.
+</ParamField>
+
+<ParamField header="Content-Type" type="string" required>
+  Must be `application/json`.
+</ParamField>
+
+## Request Body
+
+<ParamField body="wallets" type="string[]" required>
+  An array of Ethereum wallet addresses to resolve. Each address must be a valid `0x`-prefixed 40-character hex string. Both checksummed and lowercase formats are accepted. The array must contain at least one address and no more than your plan's batch size limit.
+</ParamField>
+
+## Code Examples
+
+<CodeGroup>
+```bash curl
+curl -X POST https://walletlink.social/api/v1/batch \
+  -H "Authorization: Bearer wts_live_xxxxxxxx" \
+  -H "Content-Type: application/json" \
+  -d '{
+    "wallets": [
+      "0xd8dA6BF26964aF9D7eEd9e03E53415D37aA96045",
+      "0xAb5801a7D398351b8bE11C439e05C5B3259aeC9B",
+      "0x000000000000000000000000000000000000dead"
+    ]
+  }'
+```
+
+```typescript TypeScript
+const wallets = [
+  "0xd8dA6BF26964aF9D7eEd9e03E53415D37aA96045",
+  "0xAb5801a7D398351b8bE11C439e05C5B3259aeC9B",
+  "0x000000000000000000000000000000000000dead",
+];
+
+const response = await fetch("https://walletlink.social/api/v1/batch", {
+  method: "POST",
+  headers: {
+    Authorization: "Bearer wts_live_xxxxxxxx",
+    "Content-Type": "application/json",
+  },
+  body: JSON.stringify({ wallets }),
+});
+
+const { data, meta } = await response.json();
+
+// data is a parallel array — index matches input order
+wallets.forEach((address, i) => {
+  if (data[i] === null) {
+    console.log(`${address}: no social profiles found`);
+  } else {
+    console.log(`${address}: @${data[i].twitter?.handle ?? "—"} on Twitter`);
+  }
+});
+
+console.log(`Found ${meta.found} of ${meta.requested} wallets`);
+```
+</CodeGroup>
+
+## Response Fields
+
+<ResponseField name="data" type="(object | null)[]">
+  An ordered array of social profile objects. Each entry corresponds to the wallet at the same index in your input `wallets` array. An entry is `null` when no social profiles were found for that address.
+
+  <Expandable title="Each non-null data item">
+    <ResponseField name="wallet" type="string">
+      The normalized (lowercased) wallet address.
+    </ResponseField>
+
+    <ResponseField name="ens_name" type="string | undefined">
+      Primary ENS name registered to this wallet. Omitted if not set.
+    </ResponseField>
+
+    <ResponseField name="twitter" type="object | undefined">
+      Twitter/X profile linked to this wallet. Omitted if not found.
+
+      <Expandable title="twitter object">
+        <ResponseField name="handle" type="string">Twitter/X username without `@`.</ResponseField>
+        <ResponseField name="url" type="string">Full profile URL.</ResponseField>
+      </Expandable>
+    </ResponseField>
+
+    <ResponseField name="farcaster" type="object | undefined">
+      Farcaster profile linked to this wallet. Omitted if not found.
+
+      <Expandable title="farcaster object">
+        <ResponseField name="username" type="string">Farcaster username.</ResponseField>
+        <ResponseField name="url" type="string">Full Warpcast profile URL.</ResponseField>
+        <ResponseField name="followers" type="number | null">Follower count at last index.</ResponseField>
+        <ResponseField name="fid" type="number | null">Farcaster numeric ID.</ResponseField>
+      </Expandable>
+    </ResponseField>
+
+    <ResponseField name="lens" type="string | undefined">
+      Lens Protocol handle. Omitted if not found.
+    </ResponseField>
+
+    <ResponseField name="github" type="string | undefined">
+      GitHub username from ENS text records. Omitted if not found.
+    </ResponseField>
+
+    <ResponseField name="sources" type="string[]">
+      Data sources that contributed to this profile: `"web3bio"`, `"neynar"`, `"ens"`, `"ens_onchain"`, `"farcaster_sweep"`.
+    </ResponseField>
+
+    <ResponseField name="agent" type="object | undefined">
+      Present only when the wallet belongs to an on-chain AI agent.
+
+      <Expandable title="agent object">
+        <ResponseField name="is_agent" type="boolean">Always `true`.</ResponseField>
+        <ResponseField name="name" type="string | undefined">Agent display name.</ResponseField>
+        <ResponseField name="framework" type="string | undefined">Agent framework.</ResponseField>
+        <ResponseField name="type" type="string | undefined">Agent category.</ResponseField>
+        <ResponseField name="token_symbol" type="string | undefined">Associated token ticker.</ResponseField>
+        <ResponseField name="verified" type="boolean">Whether the agent identity is verified.</ResponseField>
+      </Expandable>
+    </ResponseField>
+  </Expandable>
+</ResponseField>
+
+<ResponseField name="meta" type="object">
+  Summary statistics for the batch.
+
+  <Expandable title="meta object">
+    <ResponseField name="requested" type="number">
+      Number of unique wallet addresses that were queried (after deduplication).
+    </ResponseField>
+    <ResponseField name="found" type="number">
+      Number of wallets for which at least one social profile was found.
+    </ResponseField>
+    <ResponseField name="not_found" type="number">
+      Number of wallets that returned no social profiles (`requested - found`).
+    </ResponseField>
+  </Expandable>
+</ResponseField>
+
+## Example Request
+
+```json
+{
+  "wallets": [
+    "0xd8dA6BF26964aF9D7eEd9e03E53415D37aA96045",
+    "0xAb5801a7D398351b8bE11C439e05C5B3259aeC9B",
+    "0x000000000000000000000000000000000000dead"
+  ]
+}
+```
+
+## Example Response
+
+```json
+{
+  "data": [
+    {
+      "wallet": "0xd8da6bf26964af9d7eed9e03e53415d37aa96045",
+      "ens_name": "vitalik.eth",
+      "twitter": {
+        "handle": "vitalikbuterin",
+        "url": "https://twitter.com/vitalikbuterin"
+      },
+      "farcaster": {
+        "username": "vitalik",
+        "url": "https://warpcast.com/vitalik",
+        "followers": 123456,
+        "fid": 5650
+      },
+      "lens": "vitalik.lens",
+      "github": "vbuterin",
+      "sources": ["web3bio", "neynar", "ens"]
+    },
+    {
+      "wallet": "0xab5801a7d398351b8be11c439e05c5b3259aec9b",
+      "twitter": {
+        "handle": "balajis",
+        "url": "https://twitter.com/balajis"
+      },
+      "sources": ["web3bio"]
+    },
+    null
+  ],
+  "meta": {
+    "requested": 3,
+    "found": 2,
+    "not_found": 1
+  }
+}
+```
+
+## Plan Batch Size Limits
+
+| Plan | Max Wallets per Batch |
+|---|---|
+| Developer | 50 |
+| Startup | 200 |
+| Enterprise | 1,000 |
+
+If you need to process more wallets than your batch limit allows, split your list into chunks and send multiple requests. The [usage endpoint](/api-reference/usage) lets you monitor how many credits you have remaining before starting large jobs.
+
+## Error Responses
+
+| Status | Code | Description |
+|---|---|---|
+| `400` | `INVALID_REQUEST` | Missing or malformed `wallets` array, empty array, or invalid JSON |
+| `400` | `INVALID_ADDRESS` | One or more addresses in the array are not valid hex wallet addresses |
+| `400` | `BATCH_SIZE_EXCEEDED` | The number of wallets exceeds your plan's maximum batch size |
+| `401` | `UNAUTHORIZED` | Missing or invalid `Authorization` header |
+| `403` | `PLAN_LIMIT_EXCEEDED` | Your plan's monthly or daily credit limit has been reached |
+| `413` | `INVALID_REQUEST` | Request body exceeds 1 MB |
+| `429` | `RATE_LIMITED` | You have exceeded your plan's per-minute request limit |
+| `503` | `SERVICE_UNAVAILABLE` | Temporary database outage — retry with exponential backoff |

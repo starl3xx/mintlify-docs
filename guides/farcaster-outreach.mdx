@@ -1,0 +1,116 @@
+---
+title: "Sending Bulk Farcaster DMs to Matched Wallets"
+sidebarTitle: "Farcaster Outreach"
+description: "Send personalised bulk Farcaster direct messages to every wallet in your lookup that has a Farcaster account, directly from Walletlink."
+---
+
+After resolving your wallet list, Walletlink can send personalised Farcaster direct messages to every matched account without leaving the app. You write one message template with optional dynamic variables — Walletlink fills in each recipient's username, holdings, or ENS name before sending — and the DMs go out one by one from your own Warpcast account via your API key.
+
+<Note>
+  **Farcaster DM is a Pro and Unlimited feature.** You need a Pro ($99 one-time) or Unlimited ($249 one-time) account to send bulk DMs. Free accounts can still see Farcaster usernames in the results table and reach out individually.
+</Note>
+
+## Before you start
+
+You need two things:
+
+1. **A completed lookup** with at least one wallet resolved to a Farcaster account.
+2. **A Warpcast API key** from your own Farcaster account. The DMs are sent from your account, not from Walletlink — this keeps your outreach authentic and avoids any platform-level attribution issues.
+
+### Getting your Warpcast API key
+
+<Steps>
+  <Step title="Visit the Warpcast developer portal">
+    Go to [warpcast.com/~/developers/api-keys](https://warpcast.com/~/developers/api-keys) and sign in with your Farcaster account.
+  </Step>
+  <Step title="Create a new API key">
+    Click **Create API key**, give it a name (e.g. "Walletlink outreach"), and confirm. Copy the key immediately — Warpcast only shows it once.
+  </Step>
+  <Step title="Paste the key into Walletlink">
+    In the Farcaster DM modal, paste the key into the **Warpcast API key** field. You can optionally save it to your browser's local storage for future sessions — it is never sent to Walletlink's servers.
+  </Step>
+</Steps>
+
+## Sending bulk DMs
+
+<Steps>
+  <Step title="Open the Farcaster DM modal">
+    With a completed lookup on screen, click the **Send Farcaster DMs** button in the actions bar above the results table. The modal opens to the **Configure** step.
+  </Step>
+  <Step title="Enter your API key">
+    Paste your Warpcast API key into the key field. Click **Test** to verify the key is valid before continuing — the button turns green with a check mark on success or red with an error message on failure.
+  </Step>
+  <Step title="Write your message">
+    Type your message in the text area. The maximum length is **500 characters**. Use template variables to personalise each message:
+
+    | Variable | Replaced with |
+    |---|---|
+    | `{{username}}` | The recipient's Farcaster username |
+    | `{{holdings}}` | The wallet's holdings value from your file |
+    | `{{ens}}` | The wallet's ENS name, if resolved |
+    | `{{wallet}}` | The full wallet address |
+
+    Click any variable chip below the text area to append it at the cursor position.
+
+    **Example message:**
+    ```
+    Hey {{username}}! I noticed your wallet {{ens}} holds some of our tokens.
+    We're reaching out to early holders about an exclusive opportunity — 
+    would love to connect.
+    ```
+  </Step>
+  <Step title="Preview and confirm">
+    Click **Continue** to advance to the **Preview** step. Walletlink renders the message template with data from one of your actual recipients (preferring a wallet that has holdings data) so you can confirm the personalisation looks right before sending.
+
+    The preview step also shows:
+    - **Total recipients** — the number of Farcaster accounts in your current results.
+
+    <Warning>
+      DMs are sent directly from your browser. **Keep this tab open** for the entire send. Closing or refreshing the tab will stop the process mid-send, and Walletlink cannot resume from where it left off.
+    </Warning>
+  </Step>
+  <Step title="Start sending">
+    Click **Start sending**. A live progress view appears with three counters — **Sent**, **Failed**, and **Remaining** — and a scrolling log of the last few actions. A purple progress bar fills as the batch completes.
+
+    You can click **Stop sending** at any time to cancel. Walletlink records which messages were already sent so you can retry only the failed ones.
+  </Step>
+  <Step title="Review results and download the log">
+    When sending finishes (or after you stop it), the **Done** step shows final sent and failed counts. From here you can:
+
+    - **Download log (CSV)** — a timestamped CSV with each recipient's Farcaster username and the send status (`sent` or `failed` with the error reason).
+    - **Retry failed** — re-runs the send flow for any recipients that failed, without re-sending to those that succeeded.
+    - **Done** — close the modal and return to your results.
+  </Step>
+</Steps>
+
+## Tips for effective outreach
+
+<Tip>
+  Apply the **Top influencers** filter (1,000+ Farcaster followers) before opening the DM modal to limit your first send to high-reach accounts. You can always run a second wave to the broader list afterward.
+</Tip>
+
+<Tip>
+  Use `{{holdings}}` in your message only if your original file had a holdings column. If the variable has no data for a particular wallet, it renders as a blank string — test your preview carefully to make sure the sentence still reads naturally when holdings data is absent.
+</Tip>
+
+<Tip>
+  Warpcast rate-limits outbound DMs. Walletlink paces sends automatically with a short delay between messages to stay within limits, but very large lists (1,000+ recipients) will take proportionally longer. Start with your highest-priority segment to make the most of the open-tab requirement.
+</Tip>
+
+## Troubleshooting
+
+<Accordion title="The Test button says my API key is invalid">
+  Double-check that you copied the full key from Warpcast with no trailing spaces. API keys follow a specific format — if the field shows a validation error before you even test, make sure the key begins with the correct prefix. Generate a new key from the Warpcast developer portal if needed.
+</Accordion>
+
+<Accordion title="Some DMs show as failed in the log">
+  Common reasons: the recipient has DMs turned off, a Warpcast rate limit was hit mid-batch, or the recipient's account was deactivated. Use **Retry failed** after a short wait to attempt those recipients again. Walletlink logs the specific error reason for each failure in the downloadable CSV.
+</Accordion>
+
+<Accordion title="The recipient count is lower than my Farcaster column shows">
+  The DM modal only counts wallets with a *valid and active* Farcaster account that accepts direct messages. The results table may show a higher count because it includes accounts that have Farcaster usernames but do not accept DMs.
+</Accordion>
+
+<Accordion title="I closed the tab and the send stopped — can I resume?">
+  Walletlink does not store in-progress DM sessions on the server. Download the send log before closing the modal, then use it to identify which recipients were not yet messaged. Reload your lookup, filter for those accounts, and start a new send.
+</Accordion>

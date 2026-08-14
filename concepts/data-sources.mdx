@@ -1,0 +1,146 @@
+---
+title: "Data Sources: Where Social Profile Data Comes From"
+sidebarTitle: "Data Sources"
+description: "Explore the three data sources Walletlink uses—Neynar, Web3.bio, and ENS on-chain—and learn how they combine to deliver a 15–25% match rate."
+---
+
+Walletlink's 15–25% match rate—roughly ten times the industry average of ~2.5%—comes from combining three complementary data sources rather than relying on any single API. Each source covers a different slice of the on-chain social identity space, and the lookup pipeline is designed to use them in the most efficient order so that the fastest, broadest source runs first and the slower, more specialized sources fill in the gaps.
+
+## The Three Sources at a Glance
+
+<CardGroup cols={3}>
+  <Card title="Neynar" icon="satellite-dish">
+    Farcaster profiles and verified Twitter handles. Batch API: up to 200 wallets per request at ~339ms average.
+  </Card>
+  <Card title="Web3.bio" icon="globe">
+    ENS names, Twitter, Farcaster, Lens, and GitHub from an aggregated identity graph. One wallet per request.
+  </Card>
+  <Card title="ENS On-Chain" icon="link">
+    `com.twitter` and `com.github` text records read directly from ENS resolvers on Ethereum mainnet. Optional; Pro+ only.
+  </Card>
+</CardGroup>
+
+---
+
+## Neynar — Farcaster Data at Scale
+
+[Neynar](https://neynar.com) is Walletlink's primary data source and always runs first. It provides access to the Farcaster social graph via a purpose-built API for wallet-based lookups.
+
+### What Neynar Returns
+
+- **Farcaster username** — the account's Warpcast handle
+- **Farcaster followers** — current follower count, used for priority scoring
+- **Farcaster FID** — the numeric Farcaster identity, stable across username changes
+- **Verified Twitter/X handle** — when a Farcaster user has linked their Twitter account through Farcaster's verification flow, that handle is included in the Neynar response
+
+### Why Neynar Runs First
+
+Neynar's batch API accepts up to **200 wallet addresses in a single HTTP request**, and Walletlink fires up to 5 batches concurrently. This means 1,000 wallets can be checked in roughly two seconds of wall-clock time. Running Neynar first lets Walletlink resolve the majority of identifiable wallets before the slower per-wallet Web3.bio calls begin.
+
+<Info>
+  When Neynar returns a verified Twitter handle alongside a Farcaster profile, that wallet is considered fully covered and **Web3.bio is not called** for it. This is the primary reason the pipeline is fast—the expensive per-wallet fallback is skipped for every wallet Neynar already knows.
+</Info>
+
+### Neynar and the Social Graph
+
+Walletlink runs a daily background sweep of the entire Farcaster network using Neynar's bulk FID API. Every Farcaster user's verified and custody Ethereum addresses are ingested into the social graph overnight. This means that by the time you look up a list of token holders, many of the Farcaster-active wallets may already have results waiting—the Neynar API call for those wallets is effectively free.
+
+---
+
+## Web3.bio — Broad Social Identity Coverage
+
+[Web3.bio](https://web3.bio) is an aggregated Web3 identity graph that maps Ethereum addresses and ENS names to social profiles across multiple platforms. Walletlink calls Web3.bio for any wallet that **Neynar did not cover**—specifically, wallets with no Farcaster account or wallets where Neynar found a Farcaster profile but no linked Twitter handle.
+
+### What Web3.bio Returns
+
+- **ENS name** — the wallet's primary `.eth` name
+- **Twitter/X handle**
+- **Farcaster username** (as a secondary source if Neynar was unavailable)
+- **Lens handle** — Lens Protocol social profile
+- **GitHub username**
+
+### Performance Characteristics
+
+Unlike Neynar, Web3.bio does not offer a batch API—each wallet requires a separate HTTP request. Walletlink processes up to 100 of these requests concurrently with a short delay between batches to stay within rate limits. As a rough reference, 50 wallets take approximately 45 seconds when Web3.bio is the only source running.
+
+Because of this, **minimizing the number of wallets sent to Web3.bio is the single biggest lever on overall lookup speed**. The pipeline is designed so that only wallets not already covered by Neynar reach this stage.
+
+<Tip>
+  If your list consists primarily of Farcaster-active wallets (for example, holders of a Farcaster-native token or community), Neynar will cover most of them and Web3.bio calls will be minimal. Lists drawn from older or more general DeFi protocols tend to send more wallets to Web3.bio.
+</Tip>
+
+### Data Quality from Web3.bio
+
+Results from Web3.bio are tagged with the `web3bio` source in your results. Because Web3.bio aggregates data from multiple upstream sources, it carries a moderate quality score internally. Twitter handles returned by Web3.bio are used as reported—they are not independently cross-verified against the Twitter API. For the highest-confidence Twitter attribution, ENS on-chain lookups should be used alongside Web3.bio.
+
+---
+
+## ENS On-Chain — The Highest-Confidence Twitter Source
+
+ENS text records are stored directly on Ethereum mainnet. When a wallet owner sets a `com.twitter` record on their ENS name, they are cryptographically attesting to the link between their wallet and their Twitter identity. This is the most reliable Twitter attribution available: it requires the wallet owner to sign a transaction, and it can be read permissionlessly from any Ethereum node.
+
+### What ENS On-Chain Returns
+
+- **`com.twitter`** — the Twitter/X handle the ENS owner set on-chain
+- **`com.github`** — the GitHub username the ENS owner set on-chain
+
+ENS on-chain lookups also perform a reverse resolution step (wallet address → ENS name), which means they can return an ENS name even for wallets where Web3.bio did not find one.
+
+### How the Lookup Works
+
+The ENS lookup is a two-phase process for each wallet:
+
+1. **Reverse resolution** — the wallet address is resolved to an ENS name via the ENS registry.
+2. **Text record retrieval** — if an ENS name is found, the resolver is queried for `com.twitter`, `com.github`, and other text record keys.
+
+Walletlink checks three text record keys for Twitter (`com.twitter`, `twitter`, `vnd.twitter`) to account for historical variation in how ENS users have set their handles. Only the first non-empty value is used.
+
+<Note>
+  ENS on-chain lookups are **optional** and available to **Pro and Unlimited** plan users. They add meaningful processing time to large lists because each wallet requires live RPC calls to Ethereum mainnet. For lists over 1,000 wallets, expect the ENS phase to take several minutes. Walletlink uses Alchemy as its primary RPC endpoint, with public fallbacks for resilience.
+</Note>
+
+### Why ENS On-Chain Data Is Trusted Differently
+
+In the social graph's quality scoring model, ENS on-chain data receives a high quality bonus because the Twitter handle was self-attested by the wallet owner on-chain. This is meaningfully different from a Twitter handle inferred from an off-chain aggregator like Web3.bio, where the provenance is less direct. ENS on-chain records are tagged with `ens` or `ens_onchain` in your results' sources field.
+
+---
+
+## How the Sources Work Together
+
+The three sources are not run independently—they form an ordered pipeline designed to maximize coverage while minimizing API cost and latency:
+
+<Accordion title="Step 1 — Social graph cache check">
+  Before any external API is called, Walletlink checks the social graph for every wallet in your list. Wallets with a fresh, high-quality record are returned immediately. Wallets marked as negative (checked within the last 30 days with nothing found) are also skipped. Only wallets that are missing, stale, or low-quality proceed to the API pipeline.
+</Accordion>
+
+<Accordion title="Step 2 — Neynar (Farcaster + verified Twitter)">
+  All uncached wallets are sent to Neynar in batches of 200. Results are collected and wallets that received both a Farcaster profile and a Twitter handle are considered complete. Wallets that received only a Farcaster profile (no linked Twitter) are flagged for the next stage.
+</Accordion>
+
+<Accordion title="Step 3 — Web3.bio (ENS, Twitter, Lens, GitHub)">
+  Wallets that Neynar found no data for, plus wallets with a Farcaster profile but no Twitter handle, are sent to Web3.bio individually. The results are merged with any Neynar data already found for the same wallet.
+</Accordion>
+
+<Accordion title="Step 4 — ENS on-chain (optional, Pro+)">
+  If ENS lookups are enabled, any wallet with an ENS name—whether found in earlier stages or resolved fresh—has its text records queried directly from Ethereum mainnet. ENS data is merged into the result, and if a Twitter handle is found on-chain it takes precedence over API-sourced handles.
+</Accordion>
+
+After the pipeline completes, all results—positive and negative—are written back to the social graph so future lookups for the same wallets are faster.
+
+---
+
+## Reading the Sources Field
+
+Every result row includes a `sources` field listing which APIs contributed data for that wallet. You may see values like:
+
+| Source value | Meaning |
+|---|---|
+| `neynar` | Farcaster data (and possibly Twitter) came from the Neynar API |
+| `web3bio` | Data came from the Web3.bio API |
+| `ens` | ENS on-chain text records were queried during your lookup |
+| `ens_onchain` | ENS data was harvested by the background ENS cron job |
+| `farcaster_sweep` | Record was seeded by the daily Farcaster network sweep |
+| `manual` | Data was manually entered or verified by an admin |
+| `none` | Wallet completed the full pipeline; no social accounts found |
+
+A wallet can have multiple sources if different APIs each contributed different fields—for example, Neynar might have found the Farcaster profile while ENS on-chain found the Twitter handle.

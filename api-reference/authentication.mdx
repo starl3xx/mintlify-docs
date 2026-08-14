@@ -1,0 +1,171 @@
+---
+title: "Authenticating Requests to the WalletLink API"
+sidebarTitle: "Authentication"
+description: "Learn how to create API keys and authenticate every WalletLink API request using a Bearer token in the Authorization header."
+---
+
+Every request to the WalletLink API must be authenticated with an API key passed as a Bearer token in the `Authorization` request header. API keys are tied to a subscription plan that determines your rate limits and per-day and per-month quotas. There are no cookie-based or OAuth flows — the Bearer token is the only supported authentication mechanism.
+
+## Creating an API key
+
+Send a `POST` request to the developer keys endpoint with your email address, a display name for the key, and the plan you want to subscribe to:
+
+<CodeGroup>
+
+```bash cURL
+curl -X POST https://walletlink.social/api/developer/keys \
+  -H "Content-Type: application/json" \
+  -d '{
+    "email": "you@example.com",
+    "name": "My Production App",
+    "plan": "developer"
+  }'
+```
+
+```json Response
+{
+  "api_key": "wts_live_aBcDeFgHiJkLmNoPqRsTuVwXyZ123456",
+  "key_prefix": "wts_live_aBc",
+  "name": "My Production App",
+  "plan": "developer",
+  "created_at": "2025-01-17T10:00:00.000Z"
+}
+```
+
+</CodeGroup>
+
+<Warning>
+  The full API key is returned **only once** in the creation response. It is stored as a one-way SHA-256 hash — WalletLink cannot retrieve or display it again. Copy it to a secure secrets manager (such as AWS Secrets Manager, Doppler, or 1Password) immediately. If you lose your key, you must rotate it to get a new one.
+</Warning>
+
+Valid values for `plan` are `developer`, `startup`, and `enterprise`. To review available plans before creating a key:
+
+```bash
+curl https://walletlink.social/api/developer/plans
+```
+
+## Making authenticated requests
+
+Include your API key in the `Authorization` header as a Bearer token on every request:
+
+```bash
+Authorization: Bearer wts_live_xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx
+```
+
+### Single wallet lookup
+
+```bash
+curl https://walletlink.social/api/v1/wallet/0xd8da6bf26964af9d7eed9e03e53415d37aa96045 \
+  -H "Authorization: Bearer wts_live_xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx"
+```
+
+### Batch wallet lookup
+
+```bash
+curl -X POST https://walletlink.social/api/v1/batch \
+  -H "Authorization: Bearer wts_live_xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx" \
+  -H "Content-Type: application/json" \
+  -d '{
+    "wallets": [
+      "0xd8da6bf26964af9d7eed9e03e53415d37aa96045",
+      "0xab5801a7d398351b8be11c439e05c5b3259aec9b"
+    ]
+  }'
+```
+
+## API key format
+
+All WalletLink API keys follow a fixed format:
+
+```
+wts_live_xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx
+```
+
+- **Prefix:** `wts_live_` — always present, identifies the key as a live WalletLink credential.
+- **Random part:** 32 URL-safe base64 characters generated with a cryptographically secure random number generator.
+- **Total length:** 41 characters.
+
+The `key_prefix` field returned at creation time (e.g. `wts_live_aBc`) can be used to identify which key was used in logs without exposing the full secret.
+
+<Note>
+  The API also accepts a bare key in the `Authorization` header (without the `Bearer ` prefix), but the `Bearer` form is strongly recommended for compatibility with standard HTTP client libraries and proxy infrastructure.
+</Note>
+
+## Authentication errors
+
+If your request is missing an API key or uses an invalid one, the API returns an HTTP `401` response:
+
+<CodeGroup>
+
+```json Missing key (401)
+{
+  "error": "Missing API key. Provide via Authorization header: Bearer wts_live_xxx",
+  "code": "MISSING_API_KEY"
+}
+```
+
+```json Invalid or revoked key (401)
+{
+  "error": "Invalid or expired API key",
+  "code": "INVALID_API_KEY"
+}
+```
+
+</CodeGroup>
+
+A `401` response is returned for all of the following conditions:
+- The `Authorization` header is absent entirely.
+- The key does not match any known key (wrong value or typo).
+- The key has been **revoked** (via the rotate or revoke endpoints).
+- The key has **expired** (if an expiry was set at creation time).
+
+## Managing your keys
+
+### Check usage
+
+Monitor your current quota consumption at any time:
+
+```bash
+curl https://walletlink.social/api/v1/usage \
+  -H "Authorization: Bearer wts_live_xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx"
+```
+
+You can also query usage by email via the developer endpoint:
+
+```bash
+curl "https://walletlink.social/api/developer/usage?email=you@example.com"
+```
+
+### Rotate a key
+
+Rotating a key revokes the old key and issues a new one with the same plan and settings. Use rotation if a key has been exposed or as part of a regular security rotation schedule:
+
+```bash
+curl -X POST https://walletlink.social/api/developer/keys/{key_id}/rotate \
+  -H "Authorization: Bearer wts_live_xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx"
+```
+
+<Warning>
+  Rotation is immediate. Any service still using the old key will begin receiving `401` errors as soon as the rotate request completes. Update all consumers before — or immediately after — rotating.
+</Warning>
+
+### Revoke a key
+
+To permanently deactivate a key without issuing a replacement:
+
+```bash
+curl -X DELETE https://walletlink.social/api/developer/keys/{key_id} \
+  -H "Authorization: Bearer wts_live_xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx"
+```
+
+## Security best practices
+
+<Tip>
+  Follow these practices to keep your API key secure:
+</Tip>
+
+- **Never commit your key to source control.** Use environment variables or a secrets manager. Add `.env*` to your `.gitignore`.
+- **Set the key in your environment at deploy time**, not at build time, so it is never baked into build artifacts or Docker image layers.
+- **Use one key per environment** (development, staging, production). This makes it easy to revoke a compromised key without affecting other environments.
+- **Rotate keys periodically** — quarterly rotation is a sensible default for production keys.
+- **Monitor the `/v1/usage` endpoint** for unexpected spikes in credit consumption, which may indicate a leaked key.

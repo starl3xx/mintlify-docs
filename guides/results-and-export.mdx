@@ -1,0 +1,109 @@
+---
+title: "Working with Results: Sort, Filter, and Export"
+sidebarTitle: "Results & Export"
+description: "Sort, filter, and search your resolved wallet results, then export a full data CSV or a Twitter list for bulk outreach campaigns."
+---
+
+Once your lookup finishes, Walletlink displays every resolved wallet in an interactive table. You can sort by the metrics that matter most for your outreach, narrow the list with preset filters, and search for specific wallets or handles — all before exporting. The table handles tens of thousands of rows smoothly through on-screen virtualisation, so performance stays fast regardless of how large your list is.
+
+## Understanding the results table
+
+Each row represents one wallet address. The columns available depend on your account tier:
+
+| Column | Free | Pro / Unlimited |
+|---|---|---|
+| Wallet address (truncated, click to copy) | ✅ | ✅ |
+| ENS name | ✅ | ✅ |
+| Holdings (if present in your file) | ✅ | ✅ |
+| Twitter/X handle | ✅ | ✅ |
+| Farcaster username | ✅ | ✅ |
+| FC Followers | 🔒 Upgrade | ✅ |
+| Priority Score | 🔒 Upgrade | ✅ |
+
+<Info>
+  **FC Followers** and **Priority Score** are Pro and Unlimited features. Free users see a lock icon in those columns with an upgrade prompt.
+</Info>
+
+### Priority Score explained
+
+Priority Score is calculated as `holdings × log₁₀(Farcaster followers + 1)`. A wallet with large holdings and a large Farcaster following scores highest, identifying the people most likely to amplify your outreach while also having meaningful economic stake. The score is displayed as a 5-bar indicator alongside the numeric value.
+
+## Sorting the table
+
+Click any column header to sort the table by that column. Click the same header again to reverse the sort direction — an arrow indicates the current sort and direction.
+
+The most useful sorts for BD and marketing:
+
+- **Priority** (default, descending) — surfaces wallets where holdings and social reach both justify direct contact.
+- **Holdings** (descending) — ranks wallets purely by economic value when you need to target top holders regardless of social presence.
+- **FC Followers** (descending) — finds the biggest Farcaster accounts in your list for influencer campaigns.
+
+## Filtering results
+
+Three filter controls sit above the table:
+
+<CardGroup cols={3}>
+  <Card title="Show only with Twitter" icon="x-twitter">
+    Hides every wallet that has no resolved Twitter/X handle. Use this before generating a Twitter list to see exactly what you will export.
+  </Card>
+  <Card title="Top influencers" icon="star">
+    Shows only wallets with **1,000 or more Farcaster followers**. Ideal for identifying KOLs and community leaders among your holders.
+  </Card>
+  <Card title="Search bar" icon="magnifying-glass">
+    Type any partial wallet address, ENS name, Twitter handle, or Farcaster username to filter in real time. Results update after a short debounce to keep the table responsive.
+  </Card>
+</CardGroup>
+
+You can combine filters — for example, activate **Top influencers** and type a partial ENS name to find high-follower accounts that also hold a recognisable name.
+
+## Exporting your results
+
+Two export formats are available from the **Export** buttons above the table.
+
+### Full CSV export
+
+Available to all tiers. Click **Export CSV** to download a `.csv` file containing every row currently visible in the table, sorted by Priority Score descending. The file includes all resolved fields:
+
+```
+wallet, ens_name, holdings, twitter_handle, twitter_url,
+farcaster, farcaster_url, fc_fid, fc_followers,
+priority_score, lens, github, source
+```
+
+The filename is automatically generated from your lookup name (if saved) or the current date, for example `nft-holders-2025-06-15.csv`.
+
+### Twitter list export
+
+<Note>
+  **Twitter list export is a Pro and Unlimited feature.** Free users see the button with a lock icon.
+</Note>
+
+Click **Export Twitter list** to download a `.txt` file with one `@handle` per line, sorted by Priority Score. You can import this file directly into the Twitter/X list import tool to add all matched accounts to a private or public list in one step — no manual copying required.
+
+The button label shows the count of Twitter handles available to export, for example **Export Twitter list (142)**, so you know what to expect before downloading.
+
+<Tip>
+  Apply the **Show only with Twitter** filter before exporting to double-check your Twitter handle count and confirm the export will match what you see in the table.
+</Tip>
+
+## Copying individual wallet addresses
+
+Every wallet address in the table is displayed in truncated form (`0x1234...abcd`). Click any address to copy the full 42-character address to your clipboard. A **Copied!** tooltip confirms the action.
+
+## Troubleshooting
+
+<Accordion title="My export CSV is missing the fc_followers and priority_score columns">
+  These columns are populated only for Pro and Unlimited accounts. The columns exist in the CSV but will be empty for Free tier exports. Upgrade to populate them.
+</Accordion>
+
+<Accordion title="The table shows 0 results after applying a filter">
+  Your current filter combination returned no matches. Try removing one filter at a time — for example, turn off **Top influencers** to see whether there are Farcaster accounts below the 1,000-follower threshold.
+</Accordion>
+
+<Accordion title="My Twitter list export says 0 handles">
+  No Twitter handles were resolved for the wallets in your current lookup. This can happen with newer or less-active wallets. Check the Twitter column — if you see handles there, make sure the **Show only with Twitter** filter is not accidentally hiding rows that have no Twitter but are still selected.
+</Accordion>
+
+<Accordion title="The exported CSV filename is just a date with no lookup name">
+  The filename includes your lookup name only when the lookup was saved to history. Enable **Save to history** before starting your next lookup to get named exports.
+</Accordion>

@@ -1,0 +1,461 @@
+---
+title: "Managing API Keys for Walletlink.social"
+sidebarTitle: "API Keys"
+description: "Learn how to create, list, rotate, and revoke your Walletlink API keys to securely authenticate requests to the social graph API."
+---
+
+API keys are the credentials you use to authenticate every request you send to the Walletlink API. Each key is tied to your account and subscription plan, which determines your rate limits, daily and monthly quotas, and maximum batch size. You can hold up to ten active keys at a time — useful for separating keys by environment (production vs. staging) or by application. This page covers the full lifecycle: creating a key, viewing your keys, rotating a key, and revoking a key you no longer need.
+
+## Creating an API Key
+
+Send a `POST` request to `/api/developer/keys` with your account email and a descriptive name for the key. The plan assigned to the new key is derived automatically from your account's subscription tier — you cannot request a higher plan than the one your account holds.
+
+<Warning>
+  The full API key value (`api_key`) is returned **only once**, at the moment of creation. It is stored as a one-way SHA-256 hash and cannot be retrieved again. Copy it to a secure secret store (such as an environment variable, a secrets manager, or a password vault) before you leave this response.
+</Warning>
+
+### Request
+
+```bash
+curl -X POST https://walletlink.social/api/developer/keys \
+  -H "Content-Type: application/json" \
+  -d '{
+    "email": "you@example.com",
+    "name": "Production App"
+  }'
+```
+
+#### Body Parameters
+
+<ParamField body="email" type="string" required>
+  The email address associated with your Walletlink account. The key is minted under this account and counts toward its per-account key limit.
+</ParamField>
+
+<ParamField body="name" type="string" required>
+  A human-readable label for the key — for example `"Production App"` or `"Staging Environment"`. Names appear in your key list and usage dashboard to help you identify each key at a glance.
+</ParamField>
+
+### Response `201 Created`
+
+```json
+{
+  "message": "API key created successfully. Store this key securely - it will not be shown again.",
+  "key": {
+    "id": "clx1234abcd",
+    "name": "Production App",
+    "prefix": "wts_live_Pro",
+    "plan": "developer",
+    "api_key": "wts_live_ProXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXX",
+    "created_at": "2025-01-17T10:00:00.000Z"
+  }
+}
+```
+
+<ResponseField name="message" type="string">
+  A human-readable confirmation. Always reminds you to store the key securely.
+</ResponseField>
+
+<ResponseField name="key" type="object">
+  The newly created key record.
+
+  <Expandable title="key fields">
+    <ResponseField name="id" type="string">
+      The unique identifier for this key record. Use this `id` when revoking or rotating the key.
+    </ResponseField>
+
+    <ResponseField name="name" type="string">
+      The label you supplied at creation.
+    </ResponseField>
+
+    <ResponseField name="prefix" type="string">
+      The first twelve characters of the raw key (e.g. `wts_live_Pro`). Shown in list and usage responses so you can match a key without exposing the full secret.
+    </ResponseField>
+
+    <ResponseField name="plan" type="string">
+      The plan slug assigned to this key: `developer`, `startup`, or `enterprise`.
+    </ResponseField>
+
+    <ResponseField name="api_key" type="string">
+      The full raw key, beginning with `wts_live_`. **This is the only time this value is returned.** Store it immediately.
+    </ResponseField>
+
+    <ResponseField name="created_at" type="string">
+      ISO 8601 timestamp of when the key was created.
+    </ResponseField>
+  </Expandable>
+</ResponseField>
+
+### Error Responses
+
+| Status | Code | Meaning |
+|--------|------|---------|
+| `400` | — | Missing or invalid `name` field in the request body. |
+| `403` | — | Your account tier does not include API access. Upgrade your subscription to create keys. |
+| `404` | — | No Walletlink account found for the provided email address. |
+| `409` | `KEY_LIMIT_REACHED` | You already have 10 active keys. Revoke at least one before creating a new one. |
+
+---
+
+## Listing Your API Keys
+
+Retrieve the metadata for all keys associated with your account. Secret values are never included — only the prefix, plan, status, and timestamps are returned.
+
+### Request
+
+```bash
+curl "https://walletlink.social/api/developer/keys?email=you@example.com"
+```
+
+#### Query Parameters
+
+<ParamField query="email" type="string" required>
+  Your Walletlink account email address.
+</ParamField>
+
+### Response `200 OK`
+
+```json
+{
+  "keys": [
+    {
+      "id": "clx1234abcd",
+      "name": "Production App",
+      "prefix": "wts_live_Pro",
+      "plan": "developer",
+      "is_active": true,
+      "created_at": "2025-01-17T10:00:00.000Z",
+      "last_used_at": "2025-01-20T14:32:00.000Z",
+      "expires_at": null,
+      "revoked_at": null
+    },
+    {
+      "id": "clx5678efgh",
+      "name": "Staging Environment",
+      "prefix": "wts_live_Sta",
+      "plan": "developer",
+      "is_active": false,
+      "created_at": "2025-01-15T08:00:00.000Z",
+      "last_used_at": null,
+      "expires_at": null,
+      "revoked_at": "2025-01-19T09:00:00.000Z"
+    }
+  ]
+}
+```
+
+<ResponseField name="keys" type="array">
+  All key records for your account, ordered by creation date ascending. Both active and previously revoked keys are included.
+
+  <Expandable title="key fields">
+    <ResponseField name="id" type="string">
+      The unique key record identifier. Pass this to the revoke or rotate endpoints.
+    </ResponseField>
+
+    <ResponseField name="name" type="string">
+      The label you gave this key at creation.
+    </ResponseField>
+
+    <ResponseField name="prefix" type="string">
+      The first twelve characters of the raw key, safe to display.
+    </ResponseField>
+
+    <ResponseField name="plan" type="string">
+      The plan slug: `developer`, `startup`, or `enterprise`.
+    </ResponseField>
+
+    <ResponseField name="is_active" type="boolean">
+      `true` if the key can authenticate requests. `false` if it has been revoked.
+    </ResponseField>
+
+    <ResponseField name="created_at" type="string">
+      ISO 8601 creation timestamp.
+    </ResponseField>
+
+    <ResponseField name="last_used_at" type="string | null">
+      ISO 8601 timestamp of the most recent authenticated request, or `null` if the key has never been used.
+    </ResponseField>
+
+    <ResponseField name="expires_at" type="string | null">
+      ISO 8601 expiry timestamp, or `null` if the key does not expire.
+    </ResponseField>
+
+    <ResponseField name="revoked_at" type="string | null">
+      ISO 8601 timestamp of when the key was revoked, or `null` if it is still active.
+    </ResponseField>
+  </Expandable>
+</ResponseField>
+
+---
+
+## Revoking an API Key
+
+Revoking a key immediately and permanently disables it. Any in-flight request that carries the revoked key will receive a `401 Unauthorized` response. Revocation cannot be undone — if you need the same settings again, rotate the key instead (see below).
+
+### Request
+
+```bash
+curl -X DELETE \
+  "https://walletlink.social/api/developer/keys/clx1234abcd?email=you@example.com"
+```
+
+#### Path Parameters
+
+<ParamField path="id" type="string" required>
+  The unique ID of the key to revoke, obtained from the [list](#listing-your-api-keys) or [create](#creating-an-api-key) response.
+</ParamField>
+
+#### Query Parameters
+
+<ParamField query="email" type="string" required>
+  Your Walletlink account email address. The API verifies that the key belongs to your account before revoking it.
+</ParamField>
+
+### Response `200 OK`
+
+```json
+{
+  "message": "API key revoked successfully",
+  "key_id": "clx1234abcd"
+}
+```
+
+<ResponseField name="message" type="string">
+  Confirmation that the key has been revoked.
+</ResponseField>
+
+<ResponseField name="key_id" type="string">
+  The ID of the key that was revoked.
+</ResponseField>
+
+### Error Responses
+
+| Status | Meaning |
+|--------|---------|
+| `403` | The key exists but does not belong to your account. |
+| `404` | No key found with the given `id`, or no account found for the given email. |
+
+---
+
+## Rotating an API Key
+
+Rotating a key revokes the existing key and creates a replacement with the same name and plan in a single atomic operation. Use rotation when a key may have been exposed — for example, accidentally committed to a public repository — without losing your key configuration.
+
+<Warning>
+  The new key's `api_key` value is returned **only once**, exactly like a freshly created key. Update your secrets store before closing this response, then remove any traces of the old key from your environment.
+</Warning>
+
+### Request
+
+```bash
+curl -X POST \
+  https://walletlink.social/api/developer/keys/clx1234abcd \
+  -H "Content-Type: application/json" \
+  -d '{"email": "you@example.com"}'
+```
+
+#### Path Parameters
+
+<ParamField path="id" type="string" required>
+  The unique ID of the key you want to rotate.
+</ParamField>
+
+#### Body Parameters
+
+<ParamField body="email" type="string" required>
+  Your Walletlink account email address.
+</ParamField>
+
+### Response `200 OK`
+
+```json
+{
+  "message": "API key rotated successfully. Store this new key securely - it will not be shown again.",
+  "old_key_id": "clx1234abcd",
+  "new_key": {
+    "id": "clx9999zzzz",
+    "name": "Production App",
+    "prefix": "wts_live_New",
+    "plan": "developer",
+    "api_key": "wts_live_NewXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXX",
+    "created_at": "2025-01-21T12:00:00.000Z"
+  }
+}
+```
+
+<ResponseField name="old_key_id" type="string">
+  The ID of the key that was revoked.
+</ResponseField>
+
+<ResponseField name="new_key" type="object">
+  The replacement key record. Contains the same fields as the [create response](#response-201-created), including the one-time `api_key` value.
+</ResponseField>
+
+---
+
+## Checking Usage
+
+Monitor how many requests each of your keys has made and how much of your plan quota remains. This is the same data that powers the Walletlink developer dashboard.
+
+### Request
+
+```bash
+curl "https://walletlink.social/api/developer/usage?email=you@example.com&period=month"
+```
+
+#### Query Parameters
+
+<ParamField query="email" type="string" required>
+  Your Walletlink account email address.
+</ParamField>
+
+<ParamField query="period" type="string" default="month">
+  The time window to aggregate usage over. Accepted values: `day`, `week`, `month`.
+</ParamField>
+
+<ParamField query="keyId" type="string">
+  Scope the response to a single key. Omit to get usage across all of your keys.
+</ParamField>
+
+### Response `200 OK`
+
+```json
+{
+  "user": {
+    "email": "you@example.com",
+    "tier": "pro"
+  },
+  "period": "month",
+  "totals": {
+    "total_requests": 8200,
+    "total_credits": 9400,
+    "total_wallets": 9400,
+    "avg_latency_ms": 182
+  },
+  "keys": [
+    {
+      "key": {
+        "id": "clx1234abcd",
+        "name": "Production App",
+        "prefix": "wts_live_Pro",
+        "plan": "Developer",
+        "is_active": true,
+        "created_at": "2025-01-17T10:00:00.000Z",
+        "last_used_at": "2025-01-20T14:32:00.000Z"
+      },
+      "plan_limits": {
+        "requests_per_minute": 60,
+        "requests_per_day": 5000,
+        "requests_per_month": 50000,
+        "max_batch_size": 50
+      },
+      "rate_limits": {
+        "minute": {
+          "limit": 60,
+          "remaining": 58,
+          "reset_at": "2025-01-20T14:33:00.000Z"
+        },
+        "day": {
+          "limit": 5000,
+          "remaining": 1847,
+          "reset_at": "2025-01-21T00:00:00.000Z"
+        },
+        "month": {
+          "limit": 50000,
+          "remaining": 41800,
+          "reset_at": "2025-02-01T00:00:00.000Z"
+        }
+      },
+      "usage": {
+        "period": "month",
+        "total_requests": 8200,
+        "total_credits": 9400,
+        "total_wallets": 9400,
+        "avg_latency_ms": 182,
+        "error_rate": 0.12,
+        "requests_by_endpoint": {
+          "/api/v1/wallet": 7100,
+          "/api/v1/batch": 1100
+        },
+        "requests_by_day": [
+          { "date": "2025-01-20", "requests": 312 }
+        ]
+      }
+    }
+  ],
+  "generated_at": "2025-01-20T14:32:45.000Z"
+}
+```
+
+<ResponseField name="totals" type="object">
+  Aggregated request and credit counts across all of your keys for the requested period.
+</ResponseField>
+
+<ResponseField name="keys" type="array">
+  Per-key breakdown. Each entry contains the key metadata, the hard limits your plan enforces, the live rate-limit counters for the current window, and the usage statistics for the requested period.
+
+  <Expandable title="usage fields">
+    <ResponseField name="usage.total_requests" type="number">
+      Total API requests made by this key in the period.
+    </ResponseField>
+
+    <ResponseField name="usage.total_credits" type="number">
+      Total credits consumed. Single-wallet lookups cost 1 credit; reverse lookups cost 2 credits.
+    </ResponseField>
+
+    <ResponseField name="usage.error_rate" type="number">
+      Percentage of requests that returned a non-2xx response (e.g. `0.12` means 0.12 %).
+    </ResponseField>
+
+    <ResponseField name="usage.requests_by_endpoint" type="object">
+      Credit consumption broken down by endpoint path.
+    </ResponseField>
+
+    <ResponseField name="usage.requests_by_day" type="array">
+      Daily request counts for the selected period, useful for building usage charts.
+    </ResponseField>
+  </Expandable>
+</ResponseField>
+
+---
+
+## Using Your Key
+
+Pass your API key as a Bearer token in the `Authorization` header on every request to `/api/v1/` endpoints:
+
+```bash
+curl -H "Authorization: Bearer wts_live_ProXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXX" \
+  "https://walletlink.social/api/v1/wallet/0xd8dA6BF26964aF9D7eEd9e03E53415D37aA96045"
+```
+
+Every response includes rate-limit headers so you can track your remaining quota without polling the usage endpoint:
+
+| Header | Description |
+|--------|-------------|
+| `X-RateLimit-Limit` | Maximum requests allowed in the current one-minute window |
+| `X-RateLimit-Remaining` | Requests remaining in the current window |
+| `X-RateLimit-Reset` | Unix timestamp when the current window resets |
+| `Retry-After` | Seconds to wait before retrying (only present on `429` responses) |
+
+---
+
+## Frequently Asked Questions
+
+<Accordion title="Why can't I retrieve a key's full value after creation?">
+  Walletlink stores only a SHA-256 hash of your key — the raw value is never written to disk. This means a database breach cannot expose your secrets. The trade-off is that the raw key cannot be recovered: if you lose it, you must rotate the key to get a new one.
+</Accordion>
+
+<Accordion title="What happens to in-flight requests when I revoke a key?">
+  Revocation takes effect immediately. Any request that reaches the API after revocation is processed will receive a `401 Unauthorized` response, even if the request was sent before you called the revoke endpoint. Build retry logic and plan a brief maintenance window if you need to swap keys in a production system.
+</Accordion>
+
+<Accordion title="Can I have multiple keys on different plans?">
+  No. The plan assigned to each key is derived automatically from your account's subscription tier — all of your keys share the same plan. If you need higher limits, upgrade your subscription and then rotate your existing keys so they pick up the new plan.
+</Accordion>
+
+<Accordion title="I've hit the 10-key limit. What should I do?">
+  Revoke any keys you no longer actively use — for example, keys created for decommissioned environments or old integrations. Once you revoke a key, its slot is freed and you can create a new one. You can identify unused keys by checking `last_used_at` in the [list response](#listing-your-api-keys).
+</Accordion>
+
+<Accordion title="How does key rotation differ from revoking and creating a new key?">
+  Functionally the result is the same: you get a new secret and the old one stops working. Rotation is a single atomic call, which is convenient and reduces the risk of a gap where neither key is valid. It also preserves the original key name, so your key list stays tidy without any manual cleanup.
+</Accordion>

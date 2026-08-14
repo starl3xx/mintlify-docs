@@ -1,0 +1,207 @@
+---
+title: "WalletLink API Overview and Response Format"
+sidebarTitle: "Overview"
+description: "Resolve Ethereum wallet addresses to social profiles via the WalletLink REST API. Learn about the base URL, versioning, and response structure."
+---
+
+The WalletLink API lets you resolve Ethereum wallet addresses into rich social identity data — ENS names, Twitter/X handles, Farcaster profiles, Lens handles, and GitHub usernames — all from a single HTTP request. Every response is aggregated from multiple on-chain and off-chain sources (Web3.bio, Neynar, and ENS text records) and returned in a consistent JSON envelope.
+
+## Base URL
+
+All API endpoints are served under the following base URL:
+
+```
+https://walletlink.social/api/v1
+```
+
+There are no staging or sandbox environments. All requests against this URL hit production data and count toward your plan quota.
+
+## Versioning
+
+The API is versioned via the URL path (`/v1`). The current version is **v1**. Breaking changes — such as removed fields or changed response shapes — will be introduced under a new version prefix (`/v2`, etc.) and announced in advance. Additive changes (new optional fields, new endpoints) may be made to the current version without notice.
+
+## Response Format
+
+Every successful API response is a JSON object with two top-level keys: `data` and `meta`.
+
+- **`data`** — the resolved social profile, or `null` when no profile was found.
+- **`meta`** — metadata about the request, including whether a result was found and when it was last updated.
+
+```json
+{
+  "data": {
+    "wallet": "0xd8da6bf26964af9d7eed9e03e53415d37aa96045",
+    "ens_name": "vitalik.eth",
+    "twitter": {
+      "handle": "vitalikbuterin",
+      "url": "https://twitter.com/vitalikbuterin",
+      "verified": true
+    },
+    "farcaster": {
+      "username": "vitalik",
+      "url": "https://warpcast.com/vitalik",
+      "followers": 123456,
+      "fid": 5650,
+      "verified": true
+    },
+    "lens": "vitalik.lens",
+    "github": "vbuterin",
+    "sources": ["web3bio", "neynar", "ens"],
+    "quality": {
+      "score": 95,
+      "last_verified": "2025-01-17T10:00:00.000Z"
+    }
+  },
+  "meta": {
+    "wallet": "0xd8da6bf26964af9d7eed9e03e53415d37aa96045",
+    "found": true,
+    "last_updated": "2025-01-17T10:00:00.000Z",
+    "stale": false
+  }
+}
+```
+
+### When a wallet has no social profile
+
+If the wallet address is valid but no social data exists for it, the API returns HTTP `200` with `data: null` and `found: false`. A `checked_at` field in `meta` distinguishes a wallet that was previously checked (and came back empty) from one that has never been seen.
+
+```json
+{
+  "data": null,
+  "meta": {
+    "wallet": "0xabc123...",
+    "found": false,
+    "checked_at": "2025-01-10T08:00:00.000Z"
+  }
+}
+```
+
+### Response fields
+
+<ResponseField name="data.wallet" type="string">
+  The normalized (lowercased) Ethereum wallet address that was resolved.
+</ResponseField>
+
+<ResponseField name="data.ens_name" type="string">
+  The primary ENS name registered to this wallet, if one exists. Example: `vitalik.eth`.
+</ResponseField>
+
+<ResponseField name="data.twitter" type="object">
+  Twitter/X identity linked to this wallet.
+
+  <Expandable title="Twitter fields">
+    <ResponseField name="handle" type="string">The Twitter username, without the `@` prefix.</ResponseField>
+    <ResponseField name="url" type="string">Direct link to the Twitter profile.</ResponseField>
+    <ResponseField name="verified" type="boolean">Whether the link has been verified on-chain via ENS text records or Farcaster verification.</ResponseField>
+  </Expandable>
+</ResponseField>
+
+<ResponseField name="data.farcaster" type="object">
+  Farcaster identity linked to this wallet.
+
+  <Expandable title="Farcaster fields">
+    <ResponseField name="username" type="string">The Farcaster username (without the `@` prefix).</ResponseField>
+    <ResponseField name="url" type="string">Direct link to the Warpcast profile.</ResponseField>
+    <ResponseField name="followers" type="number">The account's current follower count on Farcaster.</ResponseField>
+    <ResponseField name="fid" type="number">The unique Farcaster ID (FID) assigned to this account.</ResponseField>
+    <ResponseField name="verified" type="boolean">Whether the wallet is a verified custody or verification address for this FID.</ResponseField>
+  </Expandable>
+</ResponseField>
+
+<ResponseField name="data.lens" type="string">
+  Lens Protocol handle, if one exists. Example: `vitalik.lens`.
+</ResponseField>
+
+<ResponseField name="data.github" type="string">
+  GitHub username linked via ENS text records, if one exists.
+</ResponseField>
+
+<ResponseField name="data.sources" type="array">
+  List of data sources that contributed to this result. Possible values: `web3bio`, `neynar`, `ens`, `ens_onchain`, `farcaster_sweep`.
+</ResponseField>
+
+<ResponseField name="data.quality" type="object">
+  Data quality metadata.
+
+  <Expandable title="Quality fields">
+    <ResponseField name="score" type="number">Internal quality score (0–100). Higher scores indicate more verified, recently-checked data.</ResponseField>
+    <ResponseField name="last_verified" type="string">ISO 8601 timestamp of the most recent verification pass.</ResponseField>
+  </Expandable>
+</ResponseField>
+
+<ResponseField name="meta.wallet" type="string">
+  The normalized wallet address that was looked up.
+</ResponseField>
+
+<ResponseField name="meta.found" type="boolean">
+  `true` if at least one social profile was resolved for this wallet; `false` otherwise.
+</ResponseField>
+
+<ResponseField name="meta.last_updated" type="string">
+  ISO 8601 timestamp of when the social data was last refreshed. Only present when `found: true`.
+</ResponseField>
+
+<ResponseField name="meta.stale" type="boolean">
+  `true` if the data is older than 30 days or has passed its scheduled refresh date. Only present when `found: true`.
+</ResponseField>
+
+<ResponseField name="meta.checked_at" type="string">
+  ISO 8601 timestamp of the last time this wallet was checked through the full resolution pipeline. Only present when `found: false`. A `null` value means the wallet has never been seen.
+</ResponseField>
+
+## Error responses
+
+All errors follow a consistent shape:
+
+```json
+{
+  "error": "A human-readable description of what went wrong.",
+  "code": "MACHINE_READABLE_CODE"
+}
+```
+
+| HTTP Status | Code | Meaning |
+|-------------|------|---------|
+| `400` | `INVALID_ADDRESS` | The wallet address is not a valid 40-character hex string prefixed with `0x`. |
+| `400` | `INVALID_REQUEST` | The request body is malformed or missing required fields. |
+| `400` | `BATCH_SIZE_EXCEEDED` | The batch contains more wallets than your plan allows. |
+| `401` | `MISSING_API_KEY` | No `Authorization` header was sent. |
+| `401` | `INVALID_API_KEY` | The API key is invalid, revoked, or expired. |
+| `403` | `PLAN_LIMIT_EXCEEDED` | Your account has exhausted its daily or monthly quota. |
+| `429` | `RATE_LIMIT_EXCEEDED` | You have exceeded the per-minute request rate for your plan. |
+| `503` | `SERVICE_UNAVAILABLE` | The service is temporarily unavailable. Retry with exponential backoff. |
+
+<Note>
+  Rate limit headers are included on **all** responses — including errors — so you can always inspect your current quota state regardless of the response status code.
+</Note>
+
+## Available endpoints
+
+| Method | Path | Credits | Description |
+|--------|------|---------|-------------|
+| `GET` | `/v1/wallet/{address}` | 1 | Resolve a single wallet address to social profiles. |
+| `POST` | `/v1/batch` | 1 per wallet | Resolve multiple wallet addresses in a single request. |
+| `GET` | `/v1/reverse/twitter/{handle}` | 2 | Find wallets associated with a Twitter handle. |
+| `GET` | `/v1/reverse/farcaster/{username}` | 2 | Find wallets associated with a Farcaster username. |
+| `GET` | `/v1/stats` | Free | Dataset statistics: total wallets indexed, coverage by platform. |
+| `GET` | `/v1/usage` | Free | Your API key's usage statistics and remaining quota. |
+
+<Tip>
+  Use `GET /v1/usage` to monitor your remaining daily and monthly credits programmatically — useful for quota-aware retry logic or internal dashboards.
+</Tip>
+
+## Getting an API key
+
+To start making requests, you need an API key. Create one by sending a `POST` request to the developer keys endpoint:
+
+```bash
+curl -X POST https://walletlink.social/api/developer/keys \
+  -H "Content-Type: application/json" \
+  -d '{
+    "email": "you@example.com",
+    "name": "My App",
+    "plan": "developer"
+  }'
+```
+
+The response includes your `api_key`. **Save it immediately** — for security reasons it is only displayed once and cannot be retrieved again. See the [Authentication](/api-reference/authentication) page for how to use it in requests.

@@ -1,0 +1,93 @@
+---
+title: "The Social Graph: Walletlink's Persistent Profile Store"
+sidebarTitle: "Social Graph"
+description: "Learn how Walletlink's social graph permanently stores wallet-to-social mappings, how it's built over time, and why it makes every lookup faster and smarter."
+---
+
+The social graph is the backbone of every lookup you run on Walletlink. Rather than querying external APIs from scratch each time you upload a wallet list, Walletlink maintains a continuously growing, persistent database of wallet addresses and their associated social profiles. Every wallet that passes through a lookup—whether a match was found or not—contributes to this shared intelligence layer, making future lookups faster, cheaper, and more accurate for everyone.
+
+## What the Social Graph Contains
+
+Each entry in the social graph corresponds to one Ethereum wallet address. When a match exists, the record stores the full social profile discovered across all data sources:
+
+| Field | Description |
+|---|---|
+| Wallet address | The checksummed Ethereum address (stored lowercase) |
+| ENS name | Primary `.eth` name, e.g. `vitalik.eth` |
+| Twitter/X handle | Verified or API-reported handle |
+| Farcaster username | Warpcast username |
+| Farcaster followers | Follower count at last update |
+| Farcaster FID | Numeric Farcaster identity |
+| Lens handle | Lens Protocol profile |
+| GitHub username | GitHub profile linked via ENS or Web3.bio |
+| Sources | Which APIs confirmed the data (`neynar`, `web3bio`, `ens`, etc.) |
+| Data quality score | Internal confidence score (0–100) used to decide whether a record needs refreshing |
+
+<Info>
+  The social graph stores records for **every** wallet that completes a lookup—including wallets where no social profile was found. These "negative" entries prevent redundant API calls for wallets that are unlikely to have changed.
+</Info>
+
+## How the Social Graph Is Built
+
+The graph grows through three distinct mechanisms:
+
+### 1. Live Lookups
+Every time you run a lookup, the results are written back to the social graph. Positive results (wallets with at least one social handle) are stored with their full profile data. Negative results (wallets that completed the full pipeline with nothing found) are stored as markers so they are not re-checked for **30 days**.
+
+### 2. Farcaster Protocol Sweep
+A daily background job sweeps the entire Farcaster network using Neynar's bulk FID API, ingesting every verified and custody Ethereum address with its associated username and follower count. This means wallets belonging to active Farcaster users are often already in the graph before you ever look them up.
+
+### 3. ENS On-Chain Harvest
+A daily cron job scans Ethereum mainnet for `TextChanged` log events on ENS resolvers, capturing `com.twitter` and `com.github` text records set directly on-chain. Because wallet owners set these records themselves, they represent the highest-confidence Twitter attribution available.
+
+<Tip>
+  Records harvested from ENS on-chain carry the **highest quality scores** in the graph. If a wallet holder has set their Twitter handle in their ENS resolver, that link is captured automatically—no manual lookup required.
+</Tip>
+
+## Positive and Negative Records
+
+One of the most important properties of the social graph is that it stores both outcomes of a lookup:
+
+<CardGroup cols={2}>
+  <Card title="Positive records" icon="circle-check">
+    Wallets with at least one social profile. Data fills in gaps over time—if Neynar finds a Farcaster account today and ENS finds a Twitter handle tomorrow, both are merged into the same record without overwriting existing data.
+  </Card>
+  <Card title="Negative records" icon="circle-xmark">
+    Wallets that completed the full lookup pipeline with nothing found. These are stored with `sources: ['none']` and suppress all external API calls for 30 days. After that window expires, the wallet is eligible for re-checking.
+  </Card>
+</CardGroup>
+
+This dual-storage approach is what allows Walletlink to achieve a **15–25% match rate** against a typical token holder list—compared to an industry average of around 2.5%. Rather than paying for the same fruitless API calls on every upload, negative results are cached so resources are focused on wallets that have never been seen before or whose cache has expired.
+
+<Note>
+  Negative records are only written when the **full lookup pipeline** ran successfully. If a request to an external API failed due to a timeout or rate limit, that wallet is **not** marked negative—it will be tried again on the next lookup.
+</Note>
+
+## Data Freshness and Quality
+
+Not all records in the social graph are equally trustworthy. Walletlink classifies each record into a quality tier that determines whether it can be served directly or should trigger a background refresh:
+
+| Quality tier | What it means |
+|---|---|
+| **High** | Quality score ≥ 70. Sourced from verified APIs (Neynar, ENS on-chain, manual). Served immediately; background refresh runs if stale. |
+| **Medium** | Verified flags set, or the wallet has been looked up more than 3 times. Generally trusted. |
+| **Low** | In the graph but no verification signal. Used as a fallback while a refresh runs. |
+| **Negative** | Checked within the last 30 days, no socials found. API calls skipped. |
+| **Stale** | Record exists but the staleness window has passed. API calls run to refresh it. |
+| **Missing** | Never seen before. Full lookup pipeline runs. |
+
+Records are automatically set to expire after **30 days**. Wallets that are looked up frequently are prioritized by the background refresh cron, so heavily queried addresses stay current without any action on your part.
+
+## How the Graph Affects Your Lookups
+
+When you upload a CSV of wallet addresses, the social graph is the **first stop** in the lookup pipeline—before any external API is called. For each wallet in your list:
+
+1. If a **high-quality or negative** record exists and is within the staleness window, it is returned immediately at zero additional cost.
+2. If a record exists but is **stale or low quality**, fresh API calls are made and the record is updated.
+3. If the wallet is **missing**, the full pipeline runs: Neynar → Web3.bio → ENS (if enabled).
+
+This means the more you use Walletlink—and the more lists other users run—the faster and more complete your results become. Each lookup contributes back to a shared pool of intelligence that raises the match rate for everyone.
+
+<Tip>
+  If you're running the same holder list on a recurring basis (e.g., weekly snapshot exports), subsequent runs will be dramatically faster once the graph has been populated from the first pass.
+</Tip>

@@ -1,0 +1,245 @@
+---
+title: "Single Wallet Lookup — Resolve One Address"
+sidebarTitle: "Single Wallet"
+description: "Resolve a single Ethereum wallet address to its linked social profiles including Twitter/X, Farcaster, ENS, Lens, and GitHub."
+---
+
+The single wallet lookup endpoint is the fastest way to resolve one Ethereum address to its associated social identity. You pass a checksummed or lowercase hex address in the URL path, and Walletlink returns every social profile it has indexed for that wallet — including Twitter/X handle, Farcaster username, ENS name, Lens handle, and GitHub username — aggregated from Web3.bio, Neynar, and on-chain ENS text records.
+
+<Note>
+  This endpoint costs **1 credit** per request. A `found: false` response still deducts 1 credit because the lookup was executed against the dataset.
+</Note>
+
+## Endpoint
+
+```
+GET https://walletlink.social/api/v1/wallet/{address}
+```
+
+## Path Parameters
+
+<ParamField path="address" type="string" required>
+  The Ethereum wallet address to look up. Must be a valid `0x`-prefixed 40-character hex address. Both checksummed (`0xAb5801...`) and lowercase (`0xab5801...`) formats are accepted — the address is normalized before querying.
+</ParamField>
+
+## Request Headers
+
+<ParamField header="Authorization" type="string" required>
+  Your API key prefixed with `Bearer`. Example: `Bearer wts_live_xxxxxxxx`. Generate a key at [walletlink.social/developer](https://walletlink.social/developer).
+</ParamField>
+
+## Code Examples
+
+<CodeGroup>
+```bash curl
+curl -G https://walletlink.social/api/v1/wallet/0xd8dA6BF26964aF9D7eEd9e03E53415D37aA96045 \
+  -H "Authorization: Bearer wts_live_xxxxxxxx"
+```
+
+```typescript TypeScript
+const address = "0xd8dA6BF26964aF9D7eEd9e03E53415D37aA96045";
+
+const response = await fetch(
+  `https://walletlink.social/api/v1/wallet/${address}`,
+  {
+    headers: {
+      Authorization: "Bearer wts_live_xxxxxxxx",
+    },
+  }
+);
+
+const { data, meta } = await response.json();
+
+if (meta.found) {
+  console.log("Twitter:", data.twitter?.handle);
+  console.log("Farcaster:", data.farcaster?.username);
+  console.log("ENS:", data.ens_name);
+}
+```
+</CodeGroup>
+
+## Response Fields
+
+<ResponseField name="data" type="object | null">
+  The resolved social profile. `null` when no social profiles were found for the address.
+
+  <Expandable title="data object">
+    <ResponseField name="wallet" type="string">
+      The normalized (lowercased) wallet address that was looked up.
+    </ResponseField>
+
+    <ResponseField name="ens_name" type="string | undefined">
+      The primary ENS name registered to this wallet, e.g. `"vitalik.eth"`. Omitted if not set.
+    </ResponseField>
+
+    <ResponseField name="twitter" type="object | undefined">
+      Twitter/X profile linked to this wallet. Omitted if not found.
+
+      <Expandable title="twitter object">
+        <ResponseField name="handle" type="string">
+          The Twitter/X username without the `@` symbol.
+        </ResponseField>
+        <ResponseField name="url" type="string">
+          Full profile URL, e.g. `"https://twitter.com/vitalikbuterin"`.
+        </ResponseField>
+        <ResponseField name="verified" type="boolean">
+          `true` if the link was verified via on-chain ENS text record or Farcaster custody proof.
+        </ResponseField>
+      </Expandable>
+    </ResponseField>
+
+    <ResponseField name="farcaster" type="object | undefined">
+      Farcaster profile linked to this wallet. Omitted if not found.
+
+      <Expandable title="farcaster object">
+        <ResponseField name="username" type="string">
+          The Farcaster username.
+        </ResponseField>
+        <ResponseField name="url" type="string">
+          Full Warpcast profile URL, e.g. `"https://warpcast.com/vitalik"`.
+        </ResponseField>
+        <ResponseField name="followers" type="number | null">
+          Number of Farcaster followers at the time of last index.
+        </ResponseField>
+        <ResponseField name="fid" type="number | null">
+          Farcaster ID (FID), the unique numeric identifier for this Farcaster account.
+        </ResponseField>
+        <ResponseField name="verified" type="boolean">
+          `true` if the wallet was verified as a custody or verified address on Farcaster.
+        </ResponseField>
+      </Expandable>
+    </ResponseField>
+
+    <ResponseField name="lens" type="string | undefined">
+      Lens Protocol handle, e.g. `"vitalik.lens"`. Omitted if not found.
+    </ResponseField>
+
+    <ResponseField name="github" type="string | undefined">
+      GitHub username linked to this wallet's ENS text records. Omitted if not found.
+    </ResponseField>
+
+    <ResponseField name="sources" type="string[]">
+      Data sources that contributed to this profile. Possible values: `"web3bio"`, `"neynar"`, `"ens"`, `"ens_onchain"`, `"farcaster_sweep"`.
+    </ResponseField>
+
+    <ResponseField name="agent" type="object | undefined">
+      Present only when the wallet belongs to an on-chain AI agent.
+
+      <Expandable title="agent object">
+        <ResponseField name="is_agent" type="boolean">Always `true`.</ResponseField>
+        <ResponseField name="name" type="string | undefined">Agent display name.</ResponseField>
+        <ResponseField name="framework" type="string | undefined">Agent framework, e.g. `"eliza"`.</ResponseField>
+        <ResponseField name="type" type="string | undefined">Agent category.</ResponseField>
+        <ResponseField name="token_symbol" type="string | undefined">Associated token ticker symbol.</ResponseField>
+        <ResponseField name="verified" type="boolean">Whether the agent identity has been verified.</ResponseField>
+      </Expandable>
+    </ResponseField>
+
+    <ResponseField name="quality" type="object">
+      Data quality metadata.
+
+      <Expandable title="quality object">
+        <ResponseField name="score" type="number">
+          Internal quality score from 0–100. Higher values indicate data verified from multiple high-trust sources.
+        </ResponseField>
+        <ResponseField name="last_verified" type="string | null">
+          ISO 8601 timestamp of the last verification pass, or `null` if never explicitly verified.
+        </ResponseField>
+      </Expandable>
+    </ResponseField>
+  </Expandable>
+</ResponseField>
+
+<ResponseField name="meta" type="object">
+  Request metadata.
+
+  <Expandable title="meta object">
+    <ResponseField name="wallet" type="string">
+      The normalized wallet address that was queried.
+    </ResponseField>
+    <ResponseField name="found" type="boolean">
+      `true` when at least one social profile was found. `false` when the wallet exists in the dataset with no social links, or has never been indexed.
+    </ResponseField>
+    <ResponseField name="last_updated" type="string | undefined">
+      ISO 8601 timestamp of when this wallet's data was last refreshed. Only present when `found: true`.
+    </ResponseField>
+    <ResponseField name="stale" type="boolean | undefined">
+      `true` if the data is older than 30 days and may be outdated. Only present when `found: true`.
+    </ResponseField>
+    <ResponseField name="checked_at" type="string | null | undefined">
+      ISO 8601 timestamp of the last time this wallet was checked against external sources. Only present when `found: false` — distinguishes wallets that were checked and returned no results from wallets that have never been indexed.
+    </ResponseField>
+  </Expandable>
+</ResponseField>
+
+## Example Response — Found
+
+```json
+{
+  "data": {
+    "wallet": "0xd8da6bf26964af9d7eed9e03e53415d37aa96045",
+    "ens_name": "vitalik.eth",
+    "twitter": {
+      "handle": "vitalikbuterin",
+      "url": "https://twitter.com/vitalikbuterin",
+      "verified": true
+    },
+    "farcaster": {
+      "username": "vitalik",
+      "url": "https://warpcast.com/vitalik",
+      "followers": 123456,
+      "fid": 5650,
+      "verified": true
+    },
+    "lens": "vitalik.lens",
+    "github": "vbuterin",
+    "sources": ["web3bio", "neynar", "ens"],
+    "quality": {
+      "score": 95,
+      "last_verified": "2025-08-01T05:00:00.000Z"
+    }
+  },
+  "meta": {
+    "wallet": "0xd8da6bf26964af9d7eed9e03e53415d37aa96045",
+    "found": true,
+    "last_updated": "2025-08-01T05:00:00.000Z",
+    "stale": false
+  }
+}
+```
+
+## Example Response — Not Found
+
+```json
+{
+  "data": null,
+  "meta": {
+    "wallet": "0x000000000000000000000000000000000000dead",
+    "found": false,
+    "checked_at": "2025-07-15T10:30:00.000Z"
+  }
+}
+```
+
+## Response Headers
+
+Every response includes rate limit headers regardless of the HTTP status code:
+
+| Header | Description |
+|---|---|
+| `X-RateLimit-Limit` | Maximum requests allowed per minute for your plan |
+| `X-RateLimit-Remaining` | Requests remaining in the current one-minute window |
+| `X-RateLimit-Reset` | Unix timestamp when the current window resets |
+| `Retry-After` | Seconds to wait before retrying (only on `429` responses) |
+| `X-Data-Staleness` | `"stale"` when data is older than 30 days (only when stale) |
+| `X-Last-Updated` | ISO 8601 timestamp of the last data update (only when stale) |
+
+## Error Responses
+
+| Status | Code | Description |
+|---|---|---|
+| `400` | `INVALID_ADDRESS` | The address is not a valid `0x`-prefixed 40-character hex string |
+| `401` | `UNAUTHORIZED` | Missing or invalid `Authorization` header |
+| `403` | `PLAN_LIMIT_EXCEEDED` | Your plan's monthly or daily credit limit has been reached |
+| `429` | `RATE_LIMITED` | You have exceeded your plan's per-minute request limit |
+| `503` | `SERVICE_UNAVAILABLE` | Temporary database outage — retry with exponential backoff |

@@ -1,0 +1,89 @@
+---
+title: "Import Token or NFT Holders from a Contract"
+sidebarTitle: "Contract Import"
+description: "Automatically pull every holder of an ERC-20 token or NFT collection into a Walletlink lookup by entering the contract address."
+---
+
+Contract Import lets you skip the CSV entirely. Instead of exporting a holder list from a block explorer and formatting it yourself, you paste the token or NFT contract address directly into Walletlink and the app fetches all current holders automatically. The resulting wallet list flows straight into the normal social resolution pipeline.
+
+<Note>
+  **Contract Import is a Pro and Unlimited feature.** You need a Pro ($99 one-time) or Unlimited ($249 one-time) account to access it. Free accounts can still upload holder lists manually via CSV.
+</Note>
+
+## Supported contract types and networks
+
+Walletlink queries on-chain holder data for the following combinations:
+
+| Network | Chain ID | ERC-721 / ERC-1155 NFTs | ERC-20 tokens |
+|---|---|---|---|
+| Ethereum | 1 | ✅ | ✅ |
+| Base | 8453 | ✅ | ✅ |
+| Robinhood Chain | 4663 | ✅ | ❌ |
+
+<Info>
+  ERC-20 holder indexing on Robinhood Chain is not yet available. If you select Robinhood Chain and enter a token contract address, the modal will warn you before you attempt the import.
+</Info>
+
+## How to import from a contract
+
+<Steps>
+  <Step title="Open the Contract Import modal">
+    After signing in to a Pro or Unlimited account, click the **Import from contract** button on the main page. It appears next to the standard file upload area.
+  </Step>
+  <Step title="Enter the contract address">
+    Paste the 42-character hex contract address (starting with `0x`) into the **Contract address** field. Walletlink validates the format in real time — the **Load holders** button stays disabled until the address is valid.
+  </Step>
+  <Step title="Select the network">
+    Choose the blockchain the contract is deployed on: **Ethereum**, **Base**, or **Robinhood Chain**. If you are unsure, check the contract page on a block explorer — the network is always listed in the header.
+  </Step>
+  <Step title="Load holders">
+    Click **Load holders**. Walletlink detects whether the contract is an ERC-721, ERC-1155, or ERC-20, then fetches the current holder list. A loading indicator shows progress while the data is retrieved.
+  </Step>
+  <Step title="Review the preview">
+    The modal shows a summary card with the **token name**, **symbol**, **contract type**, **network**, and **total holder count**. Review these details to confirm you have the right contract before importing.
+
+    <Warning>
+      For very large collections (tens of thousands of holders) the import may retrieve a subset of the total. When this happens, a yellow banner shows exactly how many wallets were imported versus the total holder count. This can occur when the data source returns results slowly and the request approaches its time limit.
+    </Warning>
+  </Step>
+  <Step title="Import the wallets">
+    Click **Import X wallets** to load the holder list into the upload area. The wallets are ready to run through the social lookup — click **Start Lookup** as you normally would.
+  </Step>
+</Steps>
+
+## What happens after import
+
+Once imported, the holder addresses are treated exactly like a manually uploaded list:
+
+- The system checks the social graph cache for known matches before making any external API calls.
+- Farcaster data (username, follower count) is resolved for every matching wallet.
+- Twitter/X, ENS, Lens, and GitHub handles are resolved through additional data sources.
+- Results appear in the sortable results table where you can filter, search, and export.
+
+## Tips for large collections
+
+<Tip>
+  If a collection has more holders than your per-lookup limit (5,000 on Pro), the import is automatically capped. Consider filtering the holder list to a specific subset — for example, wallets holding more than a threshold number of tokens — before importing, rather than importing the full list and discarding most results.
+</Tip>
+
+<Tip>
+  After your first import, use **Add to Lookup** from My lookups to append newly minted holders to an existing saved lookup without re-resolving the ones you already have. This keeps your holder intelligence up to date over time without duplicating work.
+</Tip>
+
+## Troubleshooting
+
+<Accordion title="I get an error saying the contract type couldn't be detected">
+  Walletlink detects contract type by checking the ERC-721/ERC-1155 interfaces on-chain. Some non-standard contracts — particularly older or custom implementations — may not implement these interfaces and will fail detection. Try importing the holder list manually via CSV from a block explorer instead.
+</Accordion>
+
+<Accordion title="The holder count is much lower than expected">
+  The import fetches the *current* holder count at the moment of the request. If you are looking at a snapshot from a past date, the live count will differ. Also, some block explorer APIs cap results — the preview modal shows exactly how many wallets were retrieved.
+</Accordion>
+
+<Accordion title="ERC-20 import fails on Robinhood Chain">
+  Token holder indexing is not available for ERC-20 contracts on Robinhood Chain. Only NFT (ERC-721 and ERC-1155) imports are supported on that network. Export the holder list from a compatible explorer manually and upload it as a CSV.
+</Accordion>
+
+<Accordion title="The Import from contract button doesn't appear">
+  This feature requires a Pro or Unlimited account. If you are on the Free tier, upgrade from the pricing modal to unlock Contract Import along with expanded per-lookup limits and full lookup history.
+</Accordion>

@@ -1,0 +1,103 @@
+---
+title: "Saving, Reloading, and Growing Your Lookups"
+sidebarTitle: "Lookup History"
+description: "Save completed lookups to revisit results later, reload them in one click, and grow existing lookups with new wallet addresses over time."
+---
+
+Walletlink saves your completed lookups so you do not have to re-upload and re-run the same wallet lists. The **My lookups** panel in the sidebar shows your saved sessions with a summary of each — wallet count, Twitter and Farcaster matches, and the date it ran. Load any entry to jump straight back into the full results table.
+
+## How history saving works
+
+A lookup is saved to your account at the moment the job completes, as long as **Save to history** was toggled on before you started. The save stores the full resolved results, so reloading a lookup is instant — it does not re-run the social lookup pipeline.
+
+<Note>
+  History requires a signed-in account. Click **Sign in** in the My lookups panel to authenticate with a magic link sent to your email address.
+</Note>
+
+## Tier limits
+
+| Tier | Saved lookups |
+|---|---|
+| Free | 1 |
+| Pro | Unlimited |
+| Unlimited | Unlimited |
+
+<Info>
+  Free accounts can save exactly **one** lookup at a time. Running a second lookup with saving enabled overwrites the first. If you have more than one lookup in the system (from a previous plan), you will see a prompt to upgrade to view the rest.
+</Info>
+
+## Reloading a saved lookup
+
+<Steps>
+  <Step title="Open My lookups">
+    The **My lookups** panel appears in the sidebar after you sign in. Each entry shows the lookup name (or wallet count if unnamed), the date and time it ran, and the number of Twitter and Farcaster accounts found.
+  </Step>
+  <Step title="Click Load">
+    Click the **Load** button next to any entry. Walletlink fetches the saved results and restores the full results table exactly as it appeared when you last viewed the lookup — sort order, filters, and all columns.
+  </Step>
+  <Step title="Check for new matches">
+    If any wallets in your saved lookup have been newly enriched with social data since your last view, a green **X new matches** badge appears on the lookup card. Load the lookup to see those rows highlighted with a **NEW** badge in the table.
+  </Step>
+</Steps>
+
+## Adding more addresses to an existing lookup
+
+The **Add to Lookup** feature lets you grow a saved lookup over time — for example, adding a new batch of holders after a second airdrop round — without losing the results you already have.
+
+<Note>
+  **Add to Lookup is a Pro and Unlimited feature.** Free accounts see the results table for their one saved lookup but cannot add addresses to it.
+</Note>
+
+<Steps>
+  <Step title="Find the lookup in My lookups">
+    Locate the saved lookup you want to expand. Each entry has a small **+** button to the left of the **Load** button.
+  </Step>
+  <Step title="Click + to open the Add addresses modal">
+    Click the **+** button. The modal opens showing your two input options: file upload or paste.
+  </Step>
+  <Step title="Provide the new addresses">
+    Either upload a new CSV or XLSX file containing the additional wallet addresses, or paste them directly as plain text (one address per line, or in any format — Walletlink extracts valid `0x` addresses automatically).
+  </Step>
+  <Step title="Review deduplication">
+    After the addresses are processed, Walletlink shows a confirmation summary:
+
+    - **New addresses** — the count of addresses not already in the lookup.
+    - **Duplicates skipped** — addresses that were already present (not re-queued).
+    - **Existing addresses** — the current lookup size.
+    - **After merge** — the total after adding the new addresses.
+
+    If all addresses were already in the lookup, the modal tells you and offers an option to try a different set.
+  </Step>
+  <Step title="Choose how to proceed">
+    You have two options:
+
+    - **Add to this lookup** — merges the new addresses into the existing saved lookup. The social lookup pipeline runs only for the new addresses, then merges the results with what you already have. Previous results are preserved.
+    - **Create new lookup instead** — starts a fresh lookup using only the new addresses, leaving the existing lookup unchanged.
+  </Step>
+</Steps>
+
+## Pagination for long history lists
+
+Pro and Unlimited accounts with many saved lookups see the 10 most recent entries by default. A **Load more** button at the bottom of the panel shows how many additional lookups are available and fetches the next page on demand.
+
+## Managing your history
+
+<Accordion title="Can I rename a lookup?">
+  Lookup names are set at the time of saving and are derived from your file name or a default label. Renaming saved lookups is not currently supported in the UI, but the name appears in your export filenames — for best results, use descriptive filenames when uploading (e.g. `q2-airdrop-holders.csv`).
+</Accordion>
+
+<Accordion title="Can I delete a lookup from history?">
+  Lookup deletion is available from the admin dashboard for account administrators. If you need to clear your personal history, contact support.
+</Accordion>
+
+<Accordion title="I upgraded to Pro but I can only see 1 lookup in My lookups">
+  After upgrading, sign out and sign back in to refresh your account tier. If the issue persists, your earlier lookups may have been saved under a different session identity — contact support with your email address to have them merged.
+</Accordion>
+
+<Accordion title="My lookup shows 0 new matches but I know the data was enriched">
+  The new-match badge compares enrichment timestamps against your `lastViewedAt` timestamp for that lookup. Loading the lookup resets the counter. If you loaded the lookup and then enrichment happened immediately after, the badge may not appear until the next enrichment cycle. Check back after a few minutes.
+</Accordion>
+
+<Accordion title="Save to history was off when I ran my lookup — can I still save it?">
+  If the lookup is still visible in your current session (the results table is on screen), you can save it from the results actions bar. Once you navigate away or start a new lookup without saving, the results are not recoverable from history — you would need to re-upload the file and run the lookup again.
+</Accordion>

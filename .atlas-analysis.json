@@ -1,0 +1,101 @@
+{
+  "projectType": "saas",
+  "projectName": "Walletlink",
+  "projectDescription": "Walletlink resolves Ethereum wallet addresses to social profiles (Twitter/X, Farcaster, ENS, Lens, GitHub) so crypto BD and marketing teams can identify and reach token holders.",
+  "theme": "luma",
+  "primaryColor": "#7596d4",
+  "lightColor": "#d0dea5",
+  "darkColor": "#875a44",
+  "navigation": {
+    "tabs": [
+      {
+        "tab": "Documentation",
+        "groups": [
+          {
+            "group": "Get Started",
+            "pages": [
+              "introduction",
+              "quickstart",
+              "plans-and-pricing"
+            ]
+          },
+          {
+            "group": "Using Walletlink",
+            "pages": [
+              "guides/upload-wallets",
+              "guides/contract-import",
+              "guides/results-and-export",
+              "guides/farcaster-outreach",
+              "guides/lookup-history"
+            ]
+          },
+          {
+            "group": "Core Concepts",
+            "pages": [
+              "concepts/social-graph",
+              "concepts/priority-scoring",
+              "concepts/data-sources"
+            ]
+          }
+        ]
+      },
+      {
+        "tab": "API Reference",
+        "groups": [
+          {
+            "group": "Overview",
+            "pages": [
+              "api-reference/overview",
+              "api-reference/authentication",
+              "api-reference/rate-limits"
+            ]
+          },
+          {
+            "group": "Endpoints",
+            "pages": [
+              "api-reference/wallet-lookup",
+              "api-reference/batch-lookup",
+              "api-reference/reverse-twitter",
+              "api-reference/reverse-farcaster",
+              "api-reference/stats",
+              "api-reference/usage"
+            ]
+          },
+          {
+            "group": "Developer Keys",
+            "pages": [
+              "api-reference/managing-api-keys",
+              "api-reference/plans"
+            ]
+          }
+        ]
+      }
+    ]
+  },
+  "keyFeatures": [
+    "Batch wallet-to-social lookup (Twitter/X, Farcaster, ENS, Lens, GitHub)",
+    "CSV and Excel file upload with automatic wallet column detection",
+    "NFT/token contract holder import",
+    "Priority scoring based on holdings × social reach",
+    "Real-time progress with stage indicators",
+    "CSV and Twitter list export",
+    "Farcaster bulk DM outreach",
+    "Lookup history with save and reload",
+    "Developer API with single-wallet, batch, and reverse lookups",
+    "Magic link authentication (no password required)",
+    "Tiered plans: Free, Pro ($99), Unlimited ($249)"
+  ],
+  "publicApiSurface": [
+    "GET /api/v1/wallet/{address}",
+    "POST /api/v1/batch",
+    "GET /api/v1/reverse/twitter/{handle}",
+    "GET /api/v1/reverse/farcaster/{username}",
+    "GET /api/v1/stats",
+    "GET /api/v1/usage",
+    "GET /api/developer/keys",
+    "POST /api/developer/keys",
+    "DELETE /api/developer/keys/{id}",
+    "GET /api/developer/plans",
+    "GET /api/developer/usage"
+  ]
+}

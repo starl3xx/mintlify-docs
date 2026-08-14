@@ -1,0 +1,155 @@
+---
+title: "Dataset Stats — Walletlink Index Coverage"
+sidebarTitle: "Stats"
+description: "Retrieve live statistics about the Walletlink social graph dataset, including total wallets indexed and per-platform coverage counts."
+---
+
+The stats endpoint gives you a real-time snapshot of the Walletlink dataset so you can understand how much of any given wallet list is likely to have social data. It returns the total number of wallets indexed, the number with each social platform resolved, and aggregate Farcaster follower statistics. Use this before kicking off a large batch job to estimate expected hit rates, or poll it periodically to track dataset growth.
+
+<Note>
+  This endpoint costs **0 credits**. It still requires a valid API key to access, but calling it does not reduce your credit balance or count toward rate limits. The `total_wallets` figure reflects only wallets with at least one resolved social profile — wallets that were checked and found to have no socials are counted separately in `wallets_checked`.
+</Note>
+
+## Endpoint
+
+```
+GET https://walletlink.social/api/v1/stats
+```
+
+## Request Headers
+
+<ParamField header="Authorization" type="string" required>
+  Your API key prefixed with `Bearer`. Example: `Bearer wts_live_xxxxxxxx`.
+</ParamField>
+
+## Code Examples
+
+<CodeGroup>
+```bash curl
+curl -G https://walletlink.social/api/v1/stats \
+  -H "Authorization: Bearer wts_live_xxxxxxxx"
+```
+
+```typescript TypeScript
+const response = await fetch("https://walletlink.social/api/v1/stats", {
+  headers: {
+    Authorization: "Bearer wts_live_xxxxxxxx",
+  },
+});
+
+const { data, meta } = await response.json();
+
+const twitterRate = (
+  (data.coverage.twitter / data.total_wallets) *
+  100
+).toFixed(1);
+
+const farcasterRate = (
+  (data.coverage.farcaster / data.total_wallets) *
+  100
+).toFixed(1);
+
+console.log(`Total wallets with social data: ${data.total_wallets.toLocaleString()}`);
+console.log(`Twitter coverage: ${twitterRate}%`);
+console.log(`Farcaster coverage: ${farcasterRate}%`);
+console.log(`Avg Farcaster followers: ${data.farcaster_stats.avg_followers}`);
+console.log(`Generated at: ${meta.generated_at}`);
+```
+</CodeGroup>
+
+## Response Fields
+
+<ResponseField name="data" type="object">
+  The live dataset statistics.
+
+  <Expandable title="data object">
+    <ResponseField name="total_wallets" type="number">
+      Number of unique wallet addresses in the dataset that have at least one resolved social profile (Twitter/X, Farcaster, ENS, Lens, or GitHub). This is the figure to use as your denominator when computing coverage percentages.
+    </ResponseField>
+
+    <ResponseField name="wallets_checked" type="number">
+      Total number of unique wallet addresses that have ever been processed through the lookup pipeline, including those where no social profiles were found. `wallets_checked - total_wallets` gives you the count of wallets that were checked but returned no socials.
+    </ResponseField>
+
+    <ResponseField name="coverage" type="object">
+      Per-platform counts of wallets with a resolved profile on each network. All counts are subsets of `total_wallets`.
+
+      <Expandable title="coverage object">
+        <ResponseField name="twitter" type="number">
+          Number of wallets with a resolved Twitter/X handle.
+        </ResponseField>
+        <ResponseField name="farcaster" type="number">
+          Number of wallets with a resolved Farcaster username.
+        </ResponseField>
+        <ResponseField name="ens" type="number">
+          Number of wallets with a resolved primary ENS name.
+        </ResponseField>
+        <ResponseField name="lens" type="number">
+          Number of wallets with a resolved Lens Protocol handle.
+        </ResponseField>
+        <ResponseField name="github" type="number">
+          Number of wallets with a resolved GitHub username (via ENS text records).
+        </ResponseField>
+      </Expandable>
+    </ResponseField>
+
+    <ResponseField name="farcaster_stats" type="object">
+      Aggregate Farcaster follower statistics across all indexed Farcaster profiles.
+
+      <Expandable title="farcaster_stats object">
+        <ResponseField name="avg_followers" type="number">
+          Average follower count across all wallets with a Farcaster profile. Rounded to the nearest integer.
+        </ResponseField>
+        <ResponseField name="max_followers" type="number">
+          Highest follower count for any single Farcaster profile in the dataset.
+        </ResponseField>
+      </Expandable>
+    </ResponseField>
+  </Expandable>
+</ResponseField>
+
+<ResponseField name="meta" type="object">
+  Metadata about when this snapshot was generated.
+
+  <Expandable title="meta object">
+    <ResponseField name="generated_at" type="string">
+      ISO 8601 timestamp of when this stats response was computed. Stats are computed live on each request — there is no caching layer, so the numbers are always current.
+    </ResponseField>
+  </Expandable>
+</ResponseField>
+
+## Example Response
+
+```json
+{
+  "data": {
+    "total_wallets": 284917,
+    "wallets_checked": 1043200,
+    "coverage": {
+      "twitter": 112430,
+      "farcaster": 198654,
+      "ens": 89201,
+      "lens": 23105,
+      "github": 14872
+    },
+    "farcaster_stats": {
+      "avg_followers": 847,
+      "max_followers": 912345
+    }
+  },
+  "meta": {
+    "generated_at": "2025-08-12T14:22:31.048Z"
+  }
+}
+```
+
+## Using Stats to Estimate Batch Hit Rates
+
+Before processing a large list of wallet addresses, you can use the stats response to project how many will return social data. For example, if `total_wallets / wallets_checked` is roughly 27%, you can expect approximately 1 in 4 wallets in your batch to have at least one social profile. The Farcaster coverage rate is typically higher than Twitter because Walletlink runs a daily Farcaster protocol sweep that ingests every verified wallet on the network.
+
+## Error Responses
+
+| Status | Code | Description |
+|---|---|---|
+| `401` | `UNAUTHORIZED` | Missing or invalid `Authorization` header |
+| `503` | `SERVICE_UNAVAILABLE` | Temporary database outage — retry with exponential backoff |

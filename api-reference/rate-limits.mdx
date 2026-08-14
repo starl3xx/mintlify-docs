@@ -1,0 +1,235 @@
+---
+title: "WalletLink API Rate Limits and Plan Quotas"
+sidebarTitle: "Rate Limits"
+description: "Understand WalletLink rate limit headers, per-plan request quotas, batch size limits, and how to handle 429 responses gracefully in your code."
+---
+
+The WalletLink API enforces rate limits at three independent levels: per minute, per day, and per month. Each level is tied to your subscription plan. All three limits are checked on every request — the most restrictive one that is exceeded determines the `429` response. Limits are enforced per account (not per key), so creating additional API keys does not multiply your quota.
+
+## Rate limit headers
+
+Every API response — success or error — includes the following headers reflecting your current per-minute window:
+
+| Header | Type | Description |
+|--------|------|-------------|
+| `X-RateLimit-Limit` | integer | Maximum requests allowed per minute on your plan. |
+| `X-RateLimit-Remaining` | integer | Requests remaining in the current one-minute window. |
+| `X-RateLimit-Reset` | integer | Unix timestamp (UTC) when the current window resets and your full per-minute allowance is restored. |
+| `Retry-After` | integer | **Only present on `429` responses.** Seconds to wait before retrying. |
+
+### Example headers on a successful response
+
+```http
+HTTP/1.1 200 OK
+X-RateLimit-Limit: 60
+X-RateLimit-Remaining: 47
+X-RateLimit-Reset: 1705488120
+Content-Type: application/json
+```
+
+### Example headers on a 429 response
+
+```http
+HTTP/1.1 429 Too Many Requests
+X-RateLimit-Limit: 60
+X-RateLimit-Remaining: 0
+X-RateLimit-Reset: 1705488120
+Retry-After: 34
+Content-Type: application/json
+```
+
+```json
+{
+  "error": "Rate limit exceeded. Try again in 34 seconds",
+  "code": "RATE_LIMIT_EXCEEDED"
+}
+```
+
+## Plan limits
+
+Choose a plan based on your expected request volume and the largest batch you need to send in a single call.
+
+| Plan | Price | Rate Limit | Daily | Monthly | Max Batch Size |
+|------|-------|------------|-------|---------|----------------|
+| **Developer** | $49 / month | 60 req / min | 5,000 | 50,000 | 50 wallets |
+| **Startup** | $199 / month | 300 req / min | 50,000 | 500,000 | 200 wallets |
+| **Enterprise** | $799 / month | 1,000 req / min | Unlimited | Unlimited | 1,000 wallets |
+
+<Info>
+  Each resolved wallet costs **1 credit**, regardless of whether it was looked up individually or as part of a batch. Reverse-lookup endpoints (Twitter and Farcaster) cost **2 credits** per call. Stats and usage endpoints are always free.
+</Info>
+
+### Developer plan
+
+The Developer plan is designed for prototyping and low-volume integrations. At 60 requests per minute and a daily cap of 5,000, it comfortably supports scripts, personal tools, and testing:
+
+```bash
+# Example: look up a wallet on the Developer plan
+curl https://walletlink.social/api/v1/wallet/0xd8da6bf26964af9d7eed9e03e53415d37aa96045 \
+  -H "Authorization: Bearer wts_live_xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx"
+```
+
+### Startup plan
+
+The Startup plan is suited to production applications with moderate traffic. The 200-wallet batch size and 500,000 monthly credits support real-time enrichment workflows and background jobs processing tens of thousands of wallets per day.
+
+### Enterprise plan
+
+The Enterprise plan removes daily and monthly caps entirely and raises the per-minute limit to 1,000 requests. The 1,000-wallet batch ceiling lets you enrich a full holder list in a handful of calls. [Contact us](mailto:support@walletlink.social) if you need custom rate limits or dedicated SLAs.
+
+## Batch size limits
+
+When using the batch endpoint (`POST /api/v1/batch`), the number of wallets in the `wallets` array must not exceed your plan's **Max Batch Size**. Exceeding this limit returns an HTTP `400` error before any credits are consumed:
+
+```json
+{
+  "error": "Batch size exceeds plan limit. Maximum: 50 wallets. Upgrade your plan for higher limits.",
+  "code": "BATCH_SIZE_EXCEEDED"
+}
+```
+
+<Tip>
+  Batching is always more efficient than individual requests. Each call to `/v1/batch` with 50 wallets uses only 1 request toward your per-minute limit but resolves 50 credits' worth of wallets. Use batching wherever possible to stay within your per-minute rate limit.
+</Tip>
+
+## Daily and monthly quotas
+
+Daily and monthly limits are quota-based counters that reset at **00:00 UTC** at the start of each day or month respectively. When your daily or monthly quota is exhausted, subsequent requests return HTTP `403`:
+
+```json
+{
+  "error": "Daily request limit exceeded. Resets at 00:00 UTC.",
+  "code": "PLAN_LIMIT_EXCEEDED"
+}
+```
+
+<Warning>
+  Daily and monthly limits are enforced across **all API keys on your account**. If you create multiple keys under the same account, they share the same daily and monthly quota — creating extra keys does not give you additional credits.
+</Warning>
+
+## Handling 429 responses
+
+When you receive a `429 Too Many Requests`, read the `Retry-After` header and wait that many seconds before retrying. The value is always the number of seconds until the current one-minute window expires.
+
+### Recommended retry pattern
+
+Use truncated exponential backoff with jitter to avoid thundering-herd conditions when multiple workers hit the limit simultaneously:
+
+<CodeGroup>
+
+```python Python
+import time
+import random
+import httpx
+
+def lookup_wallet(address: str, api_key: str, max_retries: int = 5) -> dict:
+    url = f"https://walletlink.social/api/v1/wallet/{address}"
+    headers = {"Authorization": f"Bearer {api_key}"}
+
+    for attempt in range(max_retries):
+        response = httpx.get(url, headers=headers)
+
+        if response.status_code == 429:
+            retry_after = int(response.headers.get("Retry-After", 60))
+            # Add jitter: wait the full retry-after period plus a random 0–5 s offset
+            sleep_time = retry_after + random.uniform(0, 5)
+            print(f"Rate limited. Retrying in {sleep_time:.1f}s (attempt {attempt + 1}/{max_retries})")
+            time.sleep(sleep_time)
+            continue
+
+        response.raise_for_status()
+        return response.json()
+
+    raise RuntimeError(f"Exceeded max retries for wallet {address}")
+```
+
+```typescript TypeScript
+async function lookupWallet(
+  address: string,
+  apiKey: string,
+  maxRetries = 5
+): Promise<Record<string, unknown>> {
+  const url = `https://walletlink.social/api/v1/wallet/${address}`;
+
+  for (let attempt = 0; attempt < maxRetries; attempt++) {
+    const response = await fetch(url, {
+      headers: { Authorization: `Bearer ${apiKey}` },
+    });
+
+    if (response.status === 429) {
+      const retryAfter = parseInt(response.headers.get("Retry-After") ?? "60", 10);
+      // Add jitter to spread retries across workers
+      const sleepMs = (retryAfter + Math.random() * 5) * 1000;
+      console.log(`Rate limited. Retrying in ${(sleepMs / 1000).toFixed(1)}s`);
+      await new Promise((resolve) => setTimeout(resolve, sleepMs));
+      continue;
+    }
+
+    if (!response.ok) {
+      throw new Error(`API error ${response.status}: ${await response.text()}`);
+    }
+
+    return response.json();
+  }
+
+  throw new Error(`Exceeded max retries for wallet ${address}`);
+}
+```
+
+```bash cURL (manual inspect)
+# Inspect rate limit headers on any response
+curl -I https://walletlink.social/api/v1/wallet/0xd8da6bf26964af9d7eed9e03e53415d37aa96045 \
+  -H "Authorization: Bearer wts_live_xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx"
+
+# Parse Retry-After from a 429 and sleep before retrying
+RETRY_AFTER=$(curl -s -o /dev/null -D - \
+  -H "Authorization: Bearer wts_live_xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx" \
+  https://walletlink.social/api/v1/wallet/0xabc... \
+  | grep -i retry-after | awk '{print $2}' | tr -d '\r')
+
+if [ -n "$RETRY_AFTER" ]; then
+  echo "Rate limited. Sleeping ${RETRY_AFTER}s..."
+  sleep "$RETRY_AFTER"
+fi
+```
+
+</CodeGroup>
+
+### Proactive quota monitoring
+
+Rather than reacting to `429`s, poll your usage endpoint before running large jobs to confirm you have sufficient headroom:
+
+```bash
+curl https://walletlink.social/api/v1/usage \
+  -H "Authorization: Bearer wts_live_xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx"
+```
+
+```json
+{
+  "data": {
+    "plan": "startup",
+    "requests_today": 12450,
+    "daily_limit": 50000,
+    "requests_this_month": 187300,
+    "monthly_limit": 500000,
+    "remaining_today": 37550,
+    "remaining_this_month": 312700
+  }
+}
+```
+
+<Info>
+  The `X-RateLimit-*` headers reflect the per-minute window only. For day and month remaining totals, use the `/v1/usage` endpoint — it returns all three quota levels in a single call.
+</Info>
+
+## Rate limit window mechanics
+
+Rate limit buckets use a **fixed window** model, not a sliding window:
+
+- **Per-minute:** the window is the current UTC clock-minute (e.g. `14:37:00–14:37:59`). It resets at the top of each minute.
+- **Per-day:** the window runs from `00:00:00 UTC` to `23:59:59 UTC` and resets at midnight UTC.
+- **Per-month:** the window runs from the 1st of the current UTC month and resets on the 1st of the next month.
+
+The `X-RateLimit-Reset` timestamp in every response tells you the Unix time at which the **per-minute** window resets. For daily and monthly reset times, use `/v1/usage`.
+
+Increments are applied atomically using database-level upserts, so your remaining count is always accurate even under concurrent requests from multiple workers or processes.

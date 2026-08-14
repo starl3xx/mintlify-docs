@@ -1,0 +1,116 @@
+---
+title: "How to Upload Wallet Addresses to Walletlink"
+sidebarTitle: "Upload Wallets"
+description: "Upload Ethereum wallet addresses via CSV, Excel, or paste to resolve them to Twitter, Farcaster, ENS, Lens, and GitHub profiles."
+---
+
+Walletlink accepts wallet addresses in three formats: a CSV file, an Excel spreadsheet, or plain text pasted directly into the app. In all three cases the system automatically detects which column holds the addresses and which columns hold optional holdings or balance data, so there is no template to fill out beyond a single required column name.
+
+## Supported input methods
+
+<CardGroup cols={3}>
+  <Card title="CSV upload" icon="file-csv">
+    Drag and drop or click to upload a `.csv` file. Any delimiter is supported as long as the file is UTF-8 encoded.
+  </Card>
+  <Card title="Excel upload" icon="file-excel">
+    Upload a `.xlsx` file directly. Walletlink parses it server-side — no conversion needed.
+  </Card>
+  <Card title="Paste addresses" icon="clipboard">
+    Paste a plain-text list of addresses, one per line, directly into the text area on the main page.
+  </Card>
+</CardGroup>
+
+## Preparing your file
+
+Your file must contain a column with Ethereum wallet addresses. Walletlink recognises the column automatically if it is named **`wallet`**, **`address`**, or any common variant. Each address must be a valid 42-character hex string starting with `0x`.
+
+<Note>
+  Files are limited to **10 MB**. If your file exceeds that limit, split it into smaller batches.
+</Note>
+
+### Column naming
+
+| Accepted column names | Notes |
+|---|---|
+| `wallet` | Recommended |
+| `address` | Also detected automatically |
+| `wallet_address`, `eth_address` | Common variants, auto-detected |
+
+### Optional: include holdings data
+
+If you add a column for token value, balance, or holdings (column names containing `value`, `balance`, or `holdings`), Walletlink uses it to calculate a **Priority Score** for each wallet. Wallets with both high holdings and a large social following rank highest, making it easy to identify your most valuable outreach targets.
+
+<Tip>
+  Even a rough holdings column — such as token balance or USD value at time of snapshot — dramatically improves the usefulness of the Priority Score sort.
+</Tip>
+
+### Example CSV structure
+
+```csv
+wallet,holdings,segment
+0xd8dA6BF26964aF9D7eEd9e03E53415D37aA96045,12500.00,whale
+0xAb5801a7D398351b8bE11C439e05C5B3259aeC9B,320.50,mid
+0x1Db3439a222C519ab44bb1144fC28167b4Fa6EE,0,low
+```
+
+## Uploading step by step
+
+<Steps>
+  <Step title="Open Walletlink">
+    Go to [walletlink.social](https://walletlink.social). The upload area is front and centre on the homepage.
+  </Step>
+  <Step title="Add your addresses">
+    Choose one of the three input methods:
+
+    - **File upload** — drag your CSV or XLSX onto the dashed drop zone, or click **Upload file** to browse.
+    - **Paste** — click the **Paste addresses** tab and paste your list of addresses, one per line.
+
+    Once a file is loaded, the filename appears in the drop zone. Click **Choose different file** to swap it out.
+  </Step>
+  <Step title="Review the wallet count">
+    Walletlink shows a count of detected addresses immediately after parsing. If the count looks wrong, check that your address column is named correctly.
+
+    <Warning>
+      The **Free** tier processes up to **500 wallets** per lookup. If your file contains more, only the first 500 are queued. Upgrade to **Pro** ($99 one-time) for 5,000 wallets per lookup, or to **Unlimited** ($249 one-time) to remove the cap entirely.
+    </Warning>
+  </Step>
+  <Step title="Configure lookup options">
+    Before starting, you can toggle two optional settings:
+
+    - **ENS onchain lookup** — queries ENS text records directly on-chain for the most accurate Twitter and GitHub handles. This is slower and is a **Pro/Unlimited** feature.
+    - **Save to history** — saves the completed lookup so you can reload it later. Free accounts can save **1 lookup**; Pro and Unlimited get full history.
+  </Step>
+  <Step title="Start the lookup">
+    Click **Start Lookup**. A progress bar tracks the pipeline stages in real time: cache check → Farcaster → social profiles → ENS. You can safely close the tab and return later — the job continues in the background and your results will be waiting in **My lookups** when you come back.
+  </Step>
+</Steps>
+
+## Tier limits at a glance
+
+| Tier | Wallets per lookup | Price |
+|---|---|---|
+| Free | 500 | $0 |
+| Pro | 5,000 | $99 one-time |
+| Unlimited | Unlimited | $249 one-time |
+
+<Info>
+  **ENS onchain lookups** are available on Pro and Unlimited tiers only. Free lookups still resolve ENS names from cached data sources, but the slower, highest-accuracy on-chain resolution requires a paid account.
+</Info>
+
+## Troubleshooting
+
+<Accordion title="Walletlink isn't detecting my wallet column">
+  Check that your column header is spelled exactly as one of the accepted names (`wallet`, `address`, etc.) with no extra spaces. If you are using Excel, make sure row 1 contains the headers — not row 2 or below.
+</Accordion>
+
+<Accordion title="My file uploads but shows 0 wallets detected">
+  This usually means every address in the column is malformed. Ethereum addresses must start with `0x` and be exactly 42 characters long. Checksummed (mixed-case) addresses are accepted.
+</Accordion>
+
+<Accordion title="I hit the wallet limit before my file finished uploading">
+  Walletlink truncates the input to your tier's per-lookup limit before the job starts. Upgrade your account, or split the file and run multiple lookups — on Pro and Unlimited you can merge them later using **Add to Lookup** from My lookups.
+</Accordion>
+
+<Accordion title="Can I upload multiple files at once?">
+  Not directly. Combine your files into a single CSV first, or upload the first file, save the lookup, then use **Add to Lookup** (Pro+) to merge in the second file.
+</Accordion>

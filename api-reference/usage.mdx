@@ -1,0 +1,276 @@
+---
+title: "API Usage — Credits, Limits, and Request History"
+sidebarTitle: "Usage"
+description: "Retrieve real-time credit consumption, rate limit status, and per-endpoint request breakdowns for your Walletlink API key."
+---
+
+The usage endpoint gives you complete visibility into your API key's activity so you can track spending, debug rate limit errors, and plan capacity. It returns your plan's configured limits, the live state of your minute, day, and month rate limit windows, and aggregated usage metrics for any period you choose. Call it from your monitoring stack to alert on approaching limits, or query it at the start of a large batch job to confirm you have enough credits remaining.
+
+<Note>
+  This endpoint costs **0 credits**. Calling it does not consume any credits or count against your rate limits. The response is scoped to the authenticated API key — you cannot query usage for other keys.
+</Note>
+
+## Endpoint
+
+```
+GET https://walletlink.social/api/v1/usage
+```
+
+## Query Parameters
+
+<ParamField query="period" type="string" default="month">
+  The time window for the `usage` metrics block. Accepted values: `day`, `week`, `month`. Defaults to `month` when omitted. This parameter only affects the aggregated `usage` statistics — rate limit windows are always returned in real time regardless of the period.
+</ParamField>
+
+## Request Headers
+
+<ParamField header="Authorization" type="string" required>
+  Your API key prefixed with `Bearer`. Example: `Bearer wts_live_xxxxxxxx`.
+</ParamField>
+
+## Code Examples
+
+<CodeGroup>
+```bash curl
+# Default: monthly usage summary
+curl -G https://walletlink.social/api/v1/usage \
+  -H "Authorization: Bearer wts_live_xxxxxxxx"
+
+# Last 24 hours
+curl -G "https://walletlink.social/api/v1/usage?period=day" \
+  -H "Authorization: Bearer wts_live_xxxxxxxx"
+```
+
+```typescript TypeScript
+const response = await fetch(
+  "https://walletlink.social/api/v1/usage?period=month",
+  {
+    headers: {
+      Authorization: "Bearer wts_live_xxxxxxxx",
+    },
+  }
+);
+
+const { data, meta } = await response.json();
+
+// Check remaining monthly capacity
+const monthLimit = data.plan_limits.requests_per_month;
+const monthRemaining = data.rate_limits.month?.remaining ?? 0;
+
+if (monthLimit !== "unlimited") {
+  const pctUsed = (((monthLimit - monthRemaining) / monthLimit) * 100).toFixed(1);
+  console.log(`Monthly usage: ${pctUsed}% (${monthRemaining} requests remaining)`);
+}
+
+// Inspect per-minute headroom before starting a large batch
+const minuteRemaining = data.rate_limits.minute?.remaining ?? 0;
+console.log(`Rate limit window: ${minuteRemaining} requests remaining this minute`);
+console.log(`Total credits used this month: ${data.usage.total_credits}`);
+console.log(`Average latency: ${data.usage.avg_latency_ms}ms`);
+```
+</CodeGroup>
+
+## Response Fields
+
+<ResponseField name="data" type="object">
+  Full usage and rate limit information for the authenticated API key.
+
+  <Expandable title="data object">
+    <ResponseField name="key" type="object">
+      Metadata about the authenticated API key.
+
+      <Expandable title="key object">
+        <ResponseField name="id" type="string">
+          Internal unique identifier for this API key (UUID).
+        </ResponseField>
+        <ResponseField name="name" type="string">
+          The display name you gave this key when it was created.
+        </ResponseField>
+        <ResponseField name="prefix" type="string">
+          The first few characters of the key (e.g. `wts_live_xxxx`), safe to display in logs without exposing the full secret.
+        </ResponseField>
+        <ResponseField name="plan" type="string">
+          Your current plan name: `"Developer"`, `"Startup"`, or `"Enterprise"`.
+        </ResponseField>
+        <ResponseField name="created_at" type="string">
+          ISO 8601 timestamp of when this key was created.
+        </ResponseField>
+        <ResponseField name="last_used_at" type="string | undefined">
+          ISO 8601 timestamp of the most recent request made with this key. Omitted if the key has never been used.
+        </ResponseField>
+      </Expandable>
+    </ResponseField>
+
+    <ResponseField name="plan_limits" type="object">
+      The configured limits for your current plan.
+
+      <Expandable title="plan_limits object">
+        <ResponseField name="requests_per_minute" type="number">
+          Maximum requests allowed per minute (sliding window). Developer: 60, Startup: 300, Enterprise: 1,000.
+        </ResponseField>
+        <ResponseField name="requests_per_day" type="number | string">
+          Maximum requests per calendar day. `"unlimited"` on Enterprise.
+        </ResponseField>
+        <ResponseField name="requests_per_month" type="number | string">
+          Maximum requests per calendar month. `"unlimited"` on Enterprise.
+        </ResponseField>
+        <ResponseField name="max_batch_size" type="number">
+          Maximum number of wallets per batch request. Developer: 50, Startup: 200, Enterprise: 1,000.
+        </ResponseField>
+      </Expandable>
+    </ResponseField>
+
+    <ResponseField name="rate_limits" type="object">
+      Live snapshot of your current rate limit windows. Each window is `null` if the plan has no limit for that window (e.g. Enterprise has no daily limit).
+
+      <Expandable title="rate_limits object">
+        <ResponseField name="minute" type="object | null">
+          Current per-minute window state.
+
+          <Expandable title="minute object">
+            <ResponseField name="limit" type="number">Requests allowed per minute.</ResponseField>
+            <ResponseField name="remaining" type="number">Requests remaining in the current one-minute window.</ResponseField>
+            <ResponseField name="reset_at" type="string">ISO 8601 timestamp when the current window resets.</ResponseField>
+          </Expandable>
+        </ResponseField>
+
+        <ResponseField name="day" type="object | null">
+          Current daily window state. `null` on Enterprise (no daily limit).
+
+          <Expandable title="day object">
+            <ResponseField name="limit" type="number">Requests allowed per day.</ResponseField>
+            <ResponseField name="remaining" type="number">Requests remaining today.</ResponseField>
+            <ResponseField name="reset_at" type="string">ISO 8601 timestamp when the daily window resets (midnight UTC).</ResponseField>
+          </Expandable>
+        </ResponseField>
+
+        <ResponseField name="month" type="object | null">
+          Current monthly window state. `null` on Enterprise (no monthly limit).
+
+          <Expandable title="month object">
+            <ResponseField name="limit" type="number">Requests allowed per month.</ResponseField>
+            <ResponseField name="remaining" type="number">Requests remaining this month.</ResponseField>
+            <ResponseField name="reset_at" type="string">ISO 8601 timestamp when the monthly window resets (1st of the month, UTC).</ResponseField>
+          </Expandable>
+        </ResponseField>
+      </Expandable>
+    </ResponseField>
+
+    <ResponseField name="usage" type="object">
+      Aggregated usage metrics for the selected `period`.
+
+      <Expandable title="usage object">
+        <ResponseField name="period" type="string">
+          The period this usage data covers: `"day"`, `"week"`, or `"month"`.
+        </ResponseField>
+        <ResponseField name="total_requests" type="number">
+          Total number of API requests made in this period.
+        </ResponseField>
+        <ResponseField name="total_credits" type="number">
+          Total credits consumed in this period. Wallet lookups cost 1 credit each, reverse lookups cost 2 credits each, stats and usage cost 0.
+        </ResponseField>
+        <ResponseField name="total_wallets" type="number">
+          Total number of wallet addresses queried across all requests in this period.
+        </ResponseField>
+        <ResponseField name="avg_latency_ms" type="number">
+          Average response latency in milliseconds across all requests in this period.
+        </ResponseField>
+        <ResponseField name="error_rate" type="number">
+          Percentage of requests in this period that returned a 4xx or 5xx status. Expressed as a float from `0` to `100` (e.g. `2.5` means 2.5% error rate).
+        </ResponseField>
+        <ResponseField name="requests_by_endpoint" type="object">
+          Breakdown of request counts keyed by endpoint path (e.g. `"/v1/wallet"`, `"/v1/batch"`, `"/v1/reverse/twitter"`, `"/v1/reverse/farcaster"`).
+        </ResponseField>
+        <ResponseField name="requests_by_day" type="object">
+          Daily request counts keyed by date string (`"YYYY-MM-DD"`). Useful for charting usage trends.
+        </ResponseField>
+      </Expandable>
+    </ResponseField>
+  </Expandable>
+</ResponseField>
+
+<ResponseField name="meta" type="object">
+  <Expandable title="meta object">
+    <ResponseField name="generated_at" type="string">
+      ISO 8601 timestamp of when this response was generated. Rate limit values are computed at this exact moment.
+    </ResponseField>
+  </Expandable>
+</ResponseField>
+
+## Example Response
+
+```json
+{
+  "data": {
+    "key": {
+      "id": "clx1a2b3c4d5e6f7g8h9i0j",
+      "name": "Production App",
+      "prefix": "wts_live_xxxx",
+      "plan": "Startup",
+      "created_at": "2025-07-01T00:00:00.000Z",
+      "last_used_at": "2025-08-12T14:20:05.123Z"
+    },
+    "plan_limits": {
+      "requests_per_minute": 300,
+      "requests_per_day": 50000,
+      "requests_per_month": 500000,
+      "max_batch_size": 200
+    },
+    "rate_limits": {
+      "minute": {
+        "limit": 300,
+        "remaining": 287,
+        "reset_at": "2025-08-12T14:21:00.000Z"
+      },
+      "day": {
+        "limit": 50000,
+        "remaining": 43210,
+        "reset_at": "2025-08-13T00:00:00.000Z"
+      },
+      "month": {
+        "limit": 500000,
+        "remaining": 387450,
+        "reset_at": "2025-09-01T00:00:00.000Z"
+      }
+    },
+    "usage": {
+      "period": "month",
+      "total_requests": 112550,
+      "total_credits": 98320,
+      "total_wallets": 94170,
+      "avg_latency_ms": 62,
+      "error_rate": 0.12,
+      "requests_by_endpoint": {
+        "/v1/wallet": 8210,
+        "/v1/batch": 104120,
+        "/v1/reverse/twitter": 130,
+        "/v1/reverse/farcaster": 90
+      },
+      "requests_by_day": {
+        "2025-08-01": 3820,
+        "2025-08-02": 4105,
+        "2025-08-12": 6340
+      }
+    }
+  },
+  "meta": {
+    "generated_at": "2025-08-12T14:22:41.000Z"
+  }
+}
+```
+
+## Plan Limits Reference
+
+| Plan | Per Minute | Per Day | Per Month | Batch Size |
+|---|---|---|---|---|
+| Developer | 60 | 5,000 | 50,000 | 50 |
+| Startup | 300 | 50,000 | 500,000 | 200 |
+| Enterprise | 1,000 | Unlimited | Unlimited | 1,000 |
+
+## Error Responses
+
+| Status | Code | Description |
+|---|---|---|
+| `400` | `INVALID_PARAMETER` | The `period` query parameter is not `day`, `week`, or `month` |
+| `401` | `UNAUTHORIZED` | Missing or invalid `Authorization` header |
+| `503` | `SERVICE_UNAVAILABLE` | Temporary database outage — retry with exponential backoff |

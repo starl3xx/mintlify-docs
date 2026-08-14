@@ -1,17 +1,17 @@
 ---
-title: "Managing API Keys for Walletlink.social"
+title: "Managing API Keys — Walletlink.social Developer Guide"
 sidebarTitle: "API Keys"
-description: "Learn how to create, list, rotate, and revoke your Walletlink API keys to securely authenticate requests to the social graph API."
+description: "Create, list, rotate, and revoke your Walletlink API keys to securely authenticate requests to the wallet-to-social graph API from your applications."
 ---
 
 API keys are the credentials you use to authenticate every request you send to the Walletlink API. Each key is tied to your account and subscription plan, which determines your rate limits, daily and monthly quotas, and maximum batch size. You can hold up to ten active keys at a time — useful for separating keys by environment (production vs. staging) or by application. This page covers the full lifecycle: creating a key, viewing your keys, rotating a key, and revoking a key you no longer need.
 
 ## Creating an API Key
 
-Send a `POST` request to `/api/developer/keys` with your account email and a descriptive name for the key. The plan assigned to the new key is derived automatically from your account's subscription tier — you cannot request a higher plan than the one your account holds.
+Send a `POST` request to `/api/developer/keys` with your account email and a descriptive name for the key. The plan assigned to the new key is determined automatically by your account's subscription tier — you cannot request a specific plan in the request body.
 
 <Warning>
-  The full API key value (`api_key`) is returned **only once**, at the moment of creation. It is stored as a one-way SHA-256 hash and cannot be retrieved again. Copy it to a secure secret store (such as an environment variable, a secrets manager, or a password vault) before you leave this response.
+  The full API key value (`api_key`) is returned **only once**, at the moment of creation. It cannot be retrieved again after this response. Copy it to a secure secret store (such as an environment variable, a secrets manager, or a password vault) before you leave this response.
 </Warning>
 
 ### Request
@@ -28,7 +28,7 @@ curl -X POST https://walletlink.social/api/developer/keys \
 #### Body Parameters
 
 <ParamField body="email" type="string" required>
-  The email address associated with your Walletlink account. The key is minted under this account and counts toward its per-account key limit.
+  The email address associated with your Walletlink account. The key is created under this account and counts toward its per-account key limit.
 </ParamField>
 
 <ParamField body="name" type="string" required>
@@ -322,7 +322,7 @@ curl "https://walletlink.social/api/developer/usage?email=you@example.com&period
 {
   "user": {
     "email": "you@example.com",
-    "tier": "pro"
+    "tier": "startup"
   },
   "period": "month",
   "totals": {
@@ -337,31 +337,31 @@ curl "https://walletlink.social/api/developer/usage?email=you@example.com&period
         "id": "clx1234abcd",
         "name": "Production App",
         "prefix": "wts_live_Pro",
-        "plan": "Developer",
+        "plan": "Startup",
         "is_active": true,
         "created_at": "2025-01-17T10:00:00.000Z",
         "last_used_at": "2025-01-20T14:32:00.000Z"
       },
       "plan_limits": {
-        "requests_per_minute": 60,
-        "requests_per_day": 5000,
-        "requests_per_month": 50000,
-        "max_batch_size": 50
+        "requests_per_minute": 300,
+        "requests_per_day": 50000,
+        "requests_per_month": 500000,
+        "max_batch_size": 200
       },
       "rate_limits": {
         "minute": {
-          "limit": 60,
-          "remaining": 58,
+          "limit": 300,
+          "remaining": 298,
           "reset_at": "2025-01-20T14:33:00.000Z"
         },
         "day": {
-          "limit": 5000,
-          "remaining": 1847,
+          "limit": 50000,
+          "remaining": 41800,
           "reset_at": "2025-01-21T00:00:00.000Z"
         },
         "month": {
-          "limit": 50000,
-          "remaining": 41800,
+          "limit": 500000,
+          "remaining": 491800,
           "reset_at": "2025-02-01T00:00:00.000Z"
         }
       },
@@ -386,6 +386,20 @@ curl "https://walletlink.social/api/developer/usage?email=you@example.com&period
 }
 ```
 
+<ResponseField name="user" type="object">
+  Basic account information for the authenticated user.
+
+  <Expandable title="user fields">
+    <ResponseField name="user.email" type="string">
+      The email address of the account.
+    </ResponseField>
+
+    <ResponseField name="user.tier" type="string">
+      The account's subscription tier: `developer`, `startup`, or `enterprise`.
+    </ResponseField>
+  </Expandable>
+</ResponseField>
+
 <ResponseField name="totals" type="object">
   Aggregated request and credit counts across all of your keys for the requested period.
 </ResponseField>
@@ -407,7 +421,7 @@ curl "https://walletlink.social/api/developer/usage?email=you@example.com&period
     </ResponseField>
 
     <ResponseField name="usage.requests_by_endpoint" type="object">
-      Credit consumption broken down by endpoint path.
+      Request counts broken down by endpoint path.
     </ResponseField>
 
     <ResponseField name="usage.requests_by_day" type="array">
@@ -441,7 +455,7 @@ Every response includes rate-limit headers so you can track your remaining quota
 ## Frequently Asked Questions
 
 <Accordion title="Why can't I retrieve a key's full value after creation?">
-  Walletlink stores only a SHA-256 hash of your key — the raw value is never written to disk. This means a database breach cannot expose your secrets. The trade-off is that the raw key cannot be recovered: if you lose it, you must rotate the key to get a new one.
+  For security, Walletlink does not store the raw key value after it is issued — once the creation response is sent, the secret is gone from our systems. If you lose your key, you must rotate it to get a new one.
 </Accordion>
 
 <Accordion title="What happens to in-flight requests when I revoke a key?">
@@ -449,7 +463,7 @@ Every response includes rate-limit headers so you can track your remaining quota
 </Accordion>
 
 <Accordion title="Can I have multiple keys on different plans?">
-  No. The plan assigned to each key is derived automatically from your account's subscription tier — all of your keys share the same plan. If you need higher limits, upgrade your subscription and then rotate your existing keys so they pick up the new plan.
+  No. The plan assigned to each key is determined automatically by your account's subscription tier — all of your keys share the same plan. If you need higher limits, upgrade your subscription and then rotate your existing keys so they pick up the new plan.
 </Accordion>
 
 <Accordion title="I've hit the 10-key limit. What should I do?">

@@ -1,5 +1,5 @@
 ---
-title: "API Subscription Plans for Walletlink"
+title: "Walletlink API Subscription Plans — Pricing and Limits"
 sidebarTitle: "Plans"
 description: "Compare Developer, Startup, and Enterprise API plans. Choose the right rate limits, daily quotas, and batch sizes for your integration."
 ---
@@ -101,12 +101,12 @@ Rate limits and quotas are enforced at the **account level**, not the individual
 
 ## Getting Started
 
-To subscribe to a plan and receive your first API key, call the key creation endpoint:
+To subscribe to a plan and receive your first API key, call the key creation endpoint. Your plan is assigned automatically based on your account's subscription tier:
 
 ```bash
 curl -X POST https://walletlink.social/api/developer/keys \
   -H "Content-Type: application/json" \
-  -d '{"email": "you@example.com", "name": "My Integration", "plan": "developer"}'
+  -d '{"email": "you@example.com", "name": "My Integration"}'
 ```
 
 The response includes your `api_key` — save it immediately, as it is only shown once.

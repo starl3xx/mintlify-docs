@@ -1,10 +1,10 @@
 ---
 title: "Plans and Pricing"
 sidebarTitle: "Pricing"
-description: "Walletlink offers three one-time app tiers and three monthly API plans. Pick the tier that matches your lookup volume and feature needs."
+description: "Walletlink offers three one-time tiers — Free, Pro, and Unlimited. API access is bundled with Pro and Unlimited at no extra cost."
 ---
 
-Walletlink uses two separate pricing tracks: **app tiers** for teams using the web interface, and **API plans** for developers building wallet-to-social resolution into their own tools. App tiers are one-time payments — you pay once and keep the features forever. API plans are monthly subscriptions billed per calendar month.
+Walletlink has three tiers, all with one-time payments — you pay once and keep the features forever. API access for developers is included with Pro and Unlimited at no extra cost, so there is no separate subscription to manage.
 
 ## App tiers
 
@@ -85,64 +85,40 @@ Pro and Unlimited let you pull holder lists directly from smart contracts. Walle
 
 ---
 
-## API plans
+## API access
 
-The Walletlink API gives developers programmatic access to the social graph — the same data that powers the web interface. API plans are **monthly subscriptions** with per-minute, daily, and monthly request limits.
+The Walletlink API gives developers programmatic access to the same social graph that powers the web interface. **API access is included with Pro and Unlimited** — there is no separate API subscription to purchase.
 
-<CardGroup cols={3}>
-  <Card title="Developer" icon="code">
-    **$49 / month**
+<CardGroup cols={2}>
+  <Card title="Pro — API included" icon="star">
+    **Included with your $99 Pro purchase**
 
-    For individual developers and side projects.
-
-    - 60 requests / minute
     - 5,000 requests / day
-    - 50,000 requests / month
     - Batch size: 50 wallets
     - All v1 endpoints
   </Card>
-  <Card title="Startup" icon="building">
-    **$199 / month**
+  <Card title="Unlimited — API included" icon="infinity">
+    **Included with your $249 Unlimited purchase**
 
-    For production apps and growing teams.
-
-    - 300 requests / minute
     - 50,000 requests / day
-    - 500,000 requests / month
     - Batch size: 200 wallets
-    - All v1 endpoints
-  </Card>
-  <Card title="Enterprise" icon="building-columns">
-    **$799 / month**
-
-    For high-throughput pipelines and data platforms.
-
-    - 1,000 requests / minute
-    - Unlimited daily requests
-    - Unlimited monthly requests
-    - Batch size: 1,000 wallets
     - All v1 endpoints
   </Card>
 </CardGroup>
 
-### API plan comparison
+### Available endpoints
 
-| | Developer | Startup | Enterprise |
-|---|-----------|---------|------------|
-| Rate limit | 60 req/min | 300 req/min | 1,000 req/min |
-| Daily limit | 5,000 | 50,000 | Unlimited |
-| Monthly limit | 50,000 | 500,000 | Unlimited |
-| Max batch size | 50 wallets | 200 wallets | 1,000 wallets |
-| Single wallet lookup | ✅ (1 credit) | ✅ (1 credit) | ✅ (1 credit) |
-| Batch lookup | ✅ (1 credit/wallet) | ✅ (1 credit/wallet) | ✅ (1 credit/wallet) |
-| Reverse Twitter lookup | ✅ (2 credits) | ✅ (2 credits) | ✅ (2 credits) |
-| Reverse Farcaster lookup | ✅ (2 credits) | ✅ (2 credits) | ✅ (2 credits) |
-| Stats endpoint | Free | Free | Free |
-| Usage endpoint | Free | Free | Free |
-| **Price** | **$49/mo** | **$199/mo** | **$799/mo** |
+| Endpoint | Credits | Description |
+|----------|---------|-------------|
+| `GET /api/v1/wallet/{address}` | 1 | Social profiles for a single wallet |
+| `POST /api/v1/batch` | 1 per wallet | Social profiles for multiple wallets |
+| `GET /api/v1/reverse/twitter/{handle}` | 2 | Find wallets linked to a Twitter handle |
+| `GET /api/v1/reverse/farcaster/{username}` | 2 | Find wallets linked to a Farcaster username |
+| `GET /api/v1/stats` | Free | Dataset statistics and coverage |
+| `GET /api/v1/usage` | Free | Your API key usage and rate limit status |
 
 <Accordion title="How API credits work">
-  Every API request costs credits drawn from your monthly quota. The credit cost depends on the endpoint:
+  Every API request costs credits drawn from your daily quota. The credit cost depends on the endpoint:
 
   - **Single wallet lookup** — 1 credit per call (`GET /api/v1/wallet/{address}`)
   - **Batch lookup** — 1 credit per wallet in the batch (`POST /api/v1/batch`)
@@ -155,20 +131,14 @@ The Walletlink API gives developers programmatic access to the social graph — 
 </Accordion>
 
 <Accordion title="Getting an API key">
-  Create an API key by sending a `POST` request to `/api/developer/keys`:
-
-  ```bash
-  curl -X POST https://walletlink.social/api/developer/keys \
-    -H "Content-Type: application/json" \
-    -d '{"email": "you@example.com", "name": "My App", "plan": "developer"}'
-  ```
-
-  Save the returned `api_key` value — it's only shown once. Then include it in the `Authorization` header on every subsequent API request:
+  Once you have a Pro or Unlimited account, generate your API key from your account settings. Include it in the `Authorization` header on every API request:
 
   ```bash
   curl -H "Authorization: Bearer wts_live_xxxxxxxx" \
     https://walletlink.social/api/v1/wallet/0xd8dA6BF26964aF9D7eEd9e03E53415D37aA96045
   ```
+
+  Save your API key securely — it is only shown once when created.
 </Accordion>
 
 ---
@@ -180,10 +150,10 @@ The Walletlink API gives developers programmatic access to the social graph — 
     Start on **Free** to validate the match rates on your wallet list. If you regularly work with holder lists larger than 500 wallets, or if you want to import holders directly from a contract without exporting from Etherscan first, upgrade to **Pro** ($99 one-time). If you work with large NFT collections or token distributions where the holder count is unbounded, **Unlimited** ($249 one-time) removes the per-lookup ceiling entirely.
   </Tab>
   <Tab title="I'm a developer building an integration">
-    Use the **Developer** API plan ($49/mo) to prototype. Move to **Startup** ($199/mo) once you're in production and need higher daily throughput or larger batch sizes. For data pipelines that need to process millions of wallets per month without rate-limit management overhead, the **Enterprise** plan ($799/mo) removes all daily and monthly caps.
+    API access is included with **Pro** ($99 one-time) and **Unlimited** ($249 one-time) — no separate subscription needed. Pro gives you 5,000 requests/day with a batch size of 50 wallets. Unlimited raises that to 50,000 requests/day with batches up to 200 wallets. The one-time payment model means no recurring API bill.
   </Tab>
   <Tab title="I run a small team">
-    A single **Pro** or **Unlimited** purchase covers your whole team — there are no per-seat fees. Everyone on your team can use the same account, run independent lookups, and access shared history. If you need to embed lookups in internal tooling, add a **Developer** or **Startup** API plan alongside the app tier.
+    A single **Pro** or **Unlimited** purchase covers your whole team — there are no per-seat fees. Everyone on your team can use the same account, run independent lookups, and access shared history. API access for internal tooling is included in the same purchase.
   </Tab>
 </Tabs>
 

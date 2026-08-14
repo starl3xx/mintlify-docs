@@ -1,7 +1,7 @@
 ---
-title: "Authenticating Requests to the WalletLink API"
+title: "WalletLink API Authentication: API Keys and Bearer Tokens"
 sidebarTitle: "Authentication"
-description: "Learn how to create API keys and authenticate every WalletLink API request using a Bearer token in the Authorization header."
+description: "Learn how to create and manage WalletLink API keys and authenticate every request using a Bearer token in the Authorization header."
 ---
 
 Every request to the WalletLink API must be authenticated with an API key passed as a Bearer token in the `Authorization` request header. API keys are tied to a subscription plan that determines your rate limits and per-day and per-month quotas. There are no cookie-based or OAuth flows — the Bearer token is the only supported authentication mechanism.
@@ -35,7 +35,7 @@ curl -X POST https://walletlink.social/api/developer/keys \
 </CodeGroup>
 
 <Warning>
-  The full API key is returned **only once** in the creation response. It is stored as a one-way SHA-256 hash — WalletLink cannot retrieve or display it again. Copy it to a secure secrets manager (such as AWS Secrets Manager, Doppler, or 1Password) immediately. If you lose your key, you must rotate it to get a new one.
+  The full API key is returned **only once** in the creation response and cannot be retrieved again. Copy it to a secure secrets manager (such as AWS Secrets Manager, Doppler, or 1Password) immediately. If you lose your key, you must rotate it to get a new one.
 </Warning>
 
 Valid values for `plan` are `developer`, `startup`, and `enterprise`. To review available plans before creating a key:
@@ -82,14 +82,10 @@ wts_live_xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx
 ```
 
 - **Prefix:** `wts_live_` — always present, identifies the key as a live WalletLink credential.
-- **Random part:** 32 URL-safe base64 characters generated with a cryptographically secure random number generator.
+- **Random part:** 32 randomly generated characters.
 - **Total length:** 41 characters.
 
 The `key_prefix` field returned at creation time (e.g. `wts_live_aBc`) can be used to identify which key was used in logs without exposing the full secret.
-
-<Note>
-  The API also accepts a bare key in the `Authorization` header (without the `Bearer ` prefix), but the `Bearer` form is strongly recommended for compatibility with standard HTTP client libraries and proxy infrastructure.
-</Note>
 
 ## Authentication errors
 
@@ -160,12 +156,10 @@ curl -X DELETE https://walletlink.social/api/developer/keys/{key_id} \
 
 ## Security best practices
 
-<Tip>
-  Follow these practices to keep your API key secure:
-</Tip>
+Keep your API key secure by following these practices:
 
 - **Never commit your key to source control.** Use environment variables or a secrets manager. Add `.env*` to your `.gitignore`.
-- **Set the key in your environment at deploy time**, not at build time, so it is never baked into build artifacts or Docker image layers.
+- **Set the key in your environment at deploy time**, not at build time, so it is never baked into build artifacts or container image layers.
 - **Use one key per environment** (development, staging, production). This makes it easy to revoke a compromised key without affecting other environments.
 - **Rotate keys periodically** — quarterly rotation is a sensible default for production keys.
 - **Monitor the `/v1/usage` endpoint** for unexpected spikes in credit consumption, which may indicate a leaked key.

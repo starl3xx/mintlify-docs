@@ -1,5 +1,5 @@
 ---
-title: "Batch Wallet Lookup — Resolve Multiple Addresses"
+title: "Batch Wallet Lookup — Resolve Up to 1,000 Addresses"
 sidebarTitle: "Batch Lookup"
 description: "Resolve up to 1,000 Ethereum wallet addresses in a single request. Returns an ordered array of social profiles, with null for any address not found."
 ---
@@ -225,8 +225,8 @@ If you need to process more wallets than your batch limit allows, split your lis
 | `400` | `INVALID_REQUEST` | Missing or malformed `wallets` array, empty array, or invalid JSON |
 | `400` | `INVALID_ADDRESS` | One or more addresses in the array are not valid hex wallet addresses |
 | `400` | `BATCH_SIZE_EXCEEDED` | The number of wallets exceeds your plan's maximum batch size |
-| `401` | `UNAUTHORIZED` | Missing or invalid `Authorization` header |
-| `403` | `PLAN_LIMIT_EXCEEDED` | Your plan's monthly or daily credit limit has been reached |
+| `401` | `MISSING_API_KEY` | No `Authorization` header was provided |
+| `401` | `INVALID_API_KEY` | The API key is invalid or has been revoked |
 | `413` | `INVALID_REQUEST` | Request body exceeds 1 MB |
-| `429` | `RATE_LIMITED` | You have exceeded your plan's per-minute request limit |
+| `429` | `RATE_LIMIT_EXCEEDED` | You have exceeded your plan's per-minute, daily, or monthly request limit |
 | `503` | `SERVICE_UNAVAILABLE` | Temporary database outage — retry with exponential backoff |

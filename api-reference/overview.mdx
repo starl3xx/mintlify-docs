@@ -1,7 +1,7 @@
 ---
-title: "WalletLink API Overview and Response Format"
+title: "WalletLink API Overview: Base URL and Response Format"
 sidebarTitle: "Overview"
-description: "Resolve Ethereum wallet addresses to social profiles via the WalletLink REST API. Learn about the base URL, versioning, and response structure."
+description: "Resolve Ethereum wallet addresses to social profiles with the WalletLink REST API. Covers the base URL, versioning, response shape, and error codes."
 ---
 
 The WalletLink API lets you resolve Ethereum wallet addresses into rich social identity data — ENS names, Twitter/X handles, Farcaster profiles, Lens handles, and GitHub usernames — all from a single HTTP request. Every response is aggregated from multiple on-chain and off-chain sources (Web3.bio, Neynar, and ENS text records) and returned in a consistent JSON envelope.
@@ -63,7 +63,7 @@ Every successful API response is a JSON object with two top-level keys: `data` a
 
 ### When a wallet has no social profile
 
-If the wallet address is valid but no social data exists for it, the API returns HTTP `200` with `data: null` and `found: false`. A `checked_at` field in `meta` distinguishes a wallet that was previously checked (and came back empty) from one that has never been seen.
+If the wallet address is valid but no social data exists for it, the API returns HTTP `200` with `data: null` and `found: false`. A `checked_at` field in `meta` distinguishes a wallet that was previously checked (and came back empty) from one that has never been seen before.
 
 ```json
 {
@@ -92,7 +92,7 @@ If the wallet address is valid but no social data exists for it, the API returns
   <Expandable title="Twitter fields">
     <ResponseField name="handle" type="string">The Twitter username, without the `@` prefix.</ResponseField>
     <ResponseField name="url" type="string">Direct link to the Twitter profile.</ResponseField>
-    <ResponseField name="verified" type="boolean">Whether the link has been verified on-chain via ENS text records or Farcaster verification.</ResponseField>
+    <ResponseField name="verified" type="boolean">Whether the link has been verified via ENS text records or Farcaster verification.</ResponseField>
   </Expandable>
 </ResponseField>
 
@@ -117,15 +117,15 @@ If the wallet address is valid but no social data exists for it, the API returns
 </ResponseField>
 
 <ResponseField name="data.sources" type="array">
-  List of data sources that contributed to this result. Possible values: `web3bio`, `neynar`, `ens`, `ens_onchain`, `farcaster_sweep`.
+  List of data sources that contributed to this result. Possible values: `web3bio`, `neynar`, `ens`.
 </ResponseField>
 
 <ResponseField name="data.quality" type="object">
-  Data quality metadata.
+  Data quality metadata for this profile.
 
   <Expandable title="Quality fields">
-    <ResponseField name="score" type="number">Internal quality score (0–100). Higher scores indicate more verified, recently-checked data.</ResponseField>
-    <ResponseField name="last_verified" type="string">ISO 8601 timestamp of the most recent verification pass.</ResponseField>
+    <ResponseField name="score" type="number">A confidence score from 0–100 reflecting how well-verified and recently-checked this profile is. Higher scores indicate stronger signal.</ResponseField>
+    <ResponseField name="last_verified" type="string">ISO 8601 timestamp of the most recent verification pass for this wallet.</ResponseField>
   </Expandable>
 </ResponseField>
 
@@ -163,10 +163,10 @@ All errors follow a consistent shape:
 | HTTP Status | Code | Meaning |
 |-------------|------|---------|
 | `400` | `INVALID_ADDRESS` | The wallet address is not a valid 40-character hex string prefixed with `0x`. |
-| `400` | `INVALID_REQUEST` | The request body is malformed or missing required fields. |
+| `400` | `INVALID_REQUEST` | The request is malformed or missing required fields. |
 | `400` | `BATCH_SIZE_EXCEEDED` | The batch contains more wallets than your plan allows. |
 | `401` | `MISSING_API_KEY` | No `Authorization` header was sent. |
-| `401` | `INVALID_API_KEY` | The API key is invalid, revoked, or expired. |
+| `401` | `INVALID_API_KEY` | The API key is invalid or has been revoked. |
 | `403` | `PLAN_LIMIT_EXCEEDED` | Your account has exhausted its daily or monthly quota. |
 | `429` | `RATE_LIMIT_EXCEEDED` | You have exceeded the per-minute request rate for your plan. |
 | `503` | `SERVICE_UNAVAILABLE` | The service is temporarily unavailable. Retry with exponential backoff. |

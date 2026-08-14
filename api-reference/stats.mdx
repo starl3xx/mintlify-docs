@@ -1,13 +1,13 @@
 ---
-title: "Dataset Stats — Walletlink Index Coverage"
+title: "Dataset Stats — Walletlink Social Graph Coverage Data"
 sidebarTitle: "Stats"
-description: "Retrieve live statistics about the Walletlink social graph dataset, including total wallets indexed and per-platform coverage counts."
+description: "Retrieve live statistics about the Walletlink dataset: total wallets indexed, per-platform social coverage counts, and Farcaster follower aggregates."
 ---
 
 The stats endpoint gives you a real-time snapshot of the Walletlink dataset so you can understand how much of any given wallet list is likely to have social data. It returns the total number of wallets indexed, the number with each social platform resolved, and aggregate Farcaster follower statistics. Use this before kicking off a large batch job to estimate expected hit rates, or poll it periodically to track dataset growth.
 
 <Note>
-  This endpoint costs **0 credits**. It still requires a valid API key to access, but calling it does not reduce your credit balance or count toward rate limits. The `total_wallets` figure reflects only wallets with at least one resolved social profile — wallets that were checked and found to have no socials are counted separately in `wallets_checked`.
+  This endpoint costs **0 credits** and does not reduce your credit balance. A valid API key is still required. The `total_wallets` figure reflects only wallets with at least one resolved social profile — wallets that were checked and found to have no socials are counted separately in `wallets_checked`.
 </Note>
 
 ## Endpoint
@@ -26,7 +26,7 @@ GET https://walletlink.social/api/v1/stats
 
 <CodeGroup>
 ```bash curl
-curl -G https://walletlink.social/api/v1/stats \
+curl https://walletlink.social/api/v1/stats \
   -H "Authorization: Bearer wts_live_xxxxxxxx"
 ```
 
@@ -151,5 +151,7 @@ Before processing a large list of wallet addresses, you can use the stats respon
 
 | Status | Code | Description |
 |---|---|---|
-| `401` | `UNAUTHORIZED` | Missing or invalid `Authorization` header |
+| `401` | `MISSING_API_KEY` | No `Authorization` header was provided |
+| `401` | `INVALID_API_KEY` | The API key is invalid or has been revoked |
+| `429` | `RATE_LIMIT_EXCEEDED` | You have exceeded your plan's per-minute request limit |
 | `503` | `SERVICE_UNAVAILABLE` | Temporary database outage — retry with exponential backoff |

@@ -1,7 +1,7 @@
 ---
-title: "Reverse Twitter Lookup — Find Wallets by Handle"
+title: "Reverse Twitter Lookup — Find Wallets by Twitter Handle"
 sidebarTitle: "Reverse Twitter"
-description: "Given a Twitter/X handle, return all Ethereum wallet addresses in the Walletlink dataset that have that handle linked to them."
+description: "Given a Twitter/X handle, return every Ethereum wallet address in the Walletlink dataset that has that handle linked to it. Costs 2 credits."
 ---
 
 The reverse Twitter lookup endpoint works in the opposite direction of a standard wallet lookup — instead of resolving an address to a social profile, you provide a Twitter/X handle and receive every wallet address in the Walletlink dataset that has been linked to that handle. This is particularly useful for airdrop targeting, verifying that a specific person controls a given wallet, or mapping a community's Twitter presence back to on-chain addresses.
@@ -32,7 +32,7 @@ GET https://walletlink.social/api/v1/reverse/twitter/{handle}
 
 <CodeGroup>
 ```bash curl
-curl -G https://walletlink.social/api/v1/reverse/twitter/vitalikbuterin \
+curl https://walletlink.social/api/v1/reverse/twitter/vitalikbuterin \
   -H "Authorization: Bearer wts_live_xxxxxxxx"
 ```
 
@@ -191,7 +191,7 @@ data.forEach((profile) => {
 | Status | Code | Description |
 |---|---|---|
 | `400` | `INVALID_HANDLE` | The handle is not 1–15 alphanumeric characters or underscores |
-| `401` | `UNAUTHORIZED` | Missing or invalid `Authorization` header |
-| `403` | `PLAN_LIMIT_EXCEEDED` | Your plan's monthly or daily credit limit has been reached |
-| `429` | `RATE_LIMITED` | You have exceeded your plan's per-minute request limit |
+| `401` | `MISSING_API_KEY` | No `Authorization` header was provided |
+| `401` | `INVALID_API_KEY` | The API key is invalid or has been revoked |
+| `429` | `RATE_LIMIT_EXCEEDED` | You have exceeded your plan's per-minute, daily, or monthly request limit |
 | `503` | `SERVICE_UNAVAILABLE` | Temporary database outage — retry with exponential backoff |

@@ -1,7 +1,7 @@
 ---
-title: "Working with Results: Sort, Filter, and Export"
+title: "Sort, Filter, and Export Your Wallet Lookup Results"
 sidebarTitle: "Results & Export"
-description: "Sort, filter, and search your resolved wallet results, then export a full data CSV or a Twitter list for bulk outreach campaigns."
+description: "Sort by priority or follower count, filter to Twitter-only or top influencers, and export a full CSV or Twitter list for outreach."
 ---
 
 Once your lookup finishes, Walletlink displays every resolved wallet in an interactive table. You can sort by the metrics that matter most for your outreach, narrow the list with preset filters, and search for specific wallets or handles — all before exporting. The table handles tens of thousands of rows smoothly through on-screen virtualisation, so performance stays fast regardless of how large your list is.
@@ -67,8 +67,11 @@ Available to all tiers. Click **Export CSV** to download a `.csv` file containin
 ```
 wallet, ens_name, holdings, twitter_handle, twitter_url,
 farcaster, farcaster_url, fc_fid, fc_followers,
-priority_score, lens, github, source
+priority_score, lens, github, source,
+is_agent, agent_name, agent_framework, agent_token_symbol
 ```
+
+The `is_agent` columns are populated when a wallet is identified as a known on-chain AI agent; they are blank for regular wallets.
 
 The filename is automatically generated from your lookup name (if saved) or the current date, for example `nft-holders-2025-06-15.csv`.
 

@@ -1,7 +1,7 @@
 ---
 title: "Reverse Farcaster Lookup — Find Wallets by Username"
 sidebarTitle: "Reverse Farcaster"
-description: "Given a Farcaster username, return all Ethereum wallet addresses in the Walletlink dataset linked to that Farcaster account."
+description: "Given a Farcaster username, return every Ethereum wallet in the Walletlink dataset linked to that account, including custody and verified addresses."
 ---
 
 The reverse Farcaster lookup endpoint resolves a Farcaster username to every Ethereum wallet address that has been linked to it in the Walletlink dataset. Because a single Farcaster account can have multiple verified addresses (a custody address plus any number of verified addresses added in the Farcaster app), it is common for this endpoint to return more than one wallet for active users. Each result also includes the full social profile for that wallet — Twitter/X handle, ENS name, Lens handle, and GitHub username — giving you a complete cross-platform identity picture from a single Farcaster username.
@@ -32,7 +32,7 @@ GET https://walletlink.social/api/v1/reverse/farcaster/{username}
 
 <CodeGroup>
 ```bash curl
-curl -G https://walletlink.social/api/v1/reverse/farcaster/vitalik \
+curl https://walletlink.social/api/v1/reverse/farcaster/vitalik \
   -H "Authorization: Bearer wts_live_xxxxxxxx"
 ```
 
@@ -210,7 +210,7 @@ A single Farcaster account can have several verified Ethereum addresses. The Far
 | Status | Code | Description |
 |---|---|---|
 | `400` | `INVALID_USERNAME` | The username is not 1–20 lowercase alphanumeric characters or underscores |
-| `401` | `UNAUTHORIZED` | Missing or invalid `Authorization` header |
-| `403` | `PLAN_LIMIT_EXCEEDED` | Your plan's monthly or daily credit limit has been reached |
-| `429` | `RATE_LIMITED` | You have exceeded your plan's per-minute request limit |
+| `401` | `MISSING_API_KEY` | No `Authorization` header was provided |
+| `401` | `INVALID_API_KEY` | The API key is invalid or has been revoked |
+| `429` | `RATE_LIMIT_EXCEEDED` | You have exceeded your plan's per-minute, daily, or monthly request limit |
 | `503` | `SERVICE_UNAVAILABLE` | Temporary database outage — retry with exponential backoff |

@@ -1,7 +1,7 @@
 ---
 title: "Walletlink: Wallet-to-Social Identity Resolution"
 sidebarTitle: "Introduction"
-description: "Walletlink turns Ethereum wallet addresses into Twitter/X, Farcaster, ENS, Lens, and GitHub profiles — helping crypto teams identify and reach their token holders."
+description: "Walletlink turns Ethereum wallet addresses into Twitter/X, Farcaster, ENS, Lens, and GitHub profiles — helping crypto teams reach their token holders."
 ---
 
 Walletlink gives crypto business development and marketing teams a fast, accurate way to put faces and handles behind wallet addresses. Upload a list of Ethereum wallets and Walletlink resolves each one against Twitter/X, Farcaster, ENS, Lens, and GitHub — returning enriched profiles you can sort, filter, and export in minutes. With match rates of 15–25% (versus an industry average of roughly 2.5%), Walletlink surfaces more actionable contacts from the same on-chain data you already have.
@@ -11,7 +11,7 @@ Walletlink gives crypto business development and marketing teams a fast, accurat
     Sign up, upload your first CSV, and export enriched results in under five minutes.
   </Card>
   <Card title="Plans & Pricing" icon="tag" href="/plans-and-pricing">
-    Compare Free, Pro, and Unlimited tiers plus developer API plans.
+    Compare Free, Pro, and Unlimited tiers. API access is included with Pro and Unlimited.
   </Card>
   <Card title="Upload Wallets" icon="file-csv" href="/guides/upload-wallets">
     Learn how to prepare your CSV, import contract holders, and manage large lists.
@@ -23,7 +23,7 @@ Walletlink gives crypto business development and marketing teams a fast, accurat
 
 ## What Walletlink does
 
-Walletlink aggregates identity data from three primary sources — **Neynar** (Farcaster protocol), **Web3.bio**, and **on-chain ENS text records** — and merges them into a single enriched row for each wallet. Every match is scored and de-duplicated so you see one clean record per address, not a pile of conflicting API responses.
+Walletlink aggregates identity data from multiple sources — including the Farcaster protocol, cross-platform Web3 profile registries, and on-chain ENS text records — and merges them into a single enriched row for each wallet. Every match is scored and de-duplicated so you see one clean record per address, not a pile of conflicting results.
 
 <CardGroup cols={2}>
   <Card title="Batch wallet lookup" icon="magnifying-glass">
@@ -53,7 +53,7 @@ Walletlink aggregates identity data from three primary sources — **Neynar** (F
     Drag and drop a CSV or Excel file containing a column named `wallet` or `address`. Optionally include a holdings or value column — Walletlink auto-detects it and uses it in priority scoring.
   </Step>
   <Step title="Walletlink enriches each address">
-    A background job checks the social graph cache, then queries Neynar for Farcaster data, Web3.bio for cross-platform profiles, and optionally on-chain ENS text records for verified Twitter handles.
+    A background job checks previously resolved wallets first, then searches the Farcaster protocol, cross-platform Web3 profile registries, and optionally on-chain ENS text records for verified Twitter and GitHub handles.
   </Step>
   <Step title="Review your results">
     Results appear in a sortable, searchable table. Filter by Twitter-only, top Farcaster influencers (1K+ followers), or sort by priority score to focus on your best outreach targets.

@@ -1,7 +1,7 @@
 ---
-title: "WalletLink API Rate Limits and Plan Quotas"
+title: "WalletLink API Rate Limits: Plans, Quotas, and 429 Handling"
 sidebarTitle: "Rate Limits"
-description: "Understand WalletLink rate limit headers, per-plan request quotas, batch size limits, and how to handle 429 responses gracefully in your code."
+description: "Understand WalletLink rate limit headers, per-plan request quotas, batch size limits, and how to handle 429 Too Many Requests responses gracefully."
 ---
 
 The WalletLink API enforces rate limits at three independent levels: per minute, per day, and per month. Each level is tied to your subscription plan. All three limits are checked on every request — the most restrictive one that is exceeded determines the `429` response. Limits are enforced per account (not per key), so creating additional API keys does not multiply your quota.
@@ -89,7 +89,7 @@ When using the batch endpoint (`POST /api/v1/batch`), the number of wallets in t
 ```
 
 <Tip>
-  Batching is always more efficient than individual requests. Each call to `/v1/batch` with 50 wallets uses only 1 request toward your per-minute limit but resolves 50 credits' worth of wallets. Use batching wherever possible to stay within your per-minute rate limit.
+  Batching reduces the number of HTTP round-trips needed to resolve large sets of wallets. Each wallet in a batch still costs 1 credit toward your per-minute and daily limits, so batching is most useful for staying under your HTTP request overhead and keeping processing efficient — not for bypassing rate limits.
 </Tip>
 
 ## Daily and monthly quotas
@@ -232,4 +232,4 @@ Rate limit buckets use a **fixed window** model, not a sliding window:
 
 The `X-RateLimit-Reset` timestamp in every response tells you the Unix time at which the **per-minute** window resets. For daily and monthly reset times, use `/v1/usage`.
 
-Increments are applied atomically using database-level upserts, so your remaining count is always accurate even under concurrent requests from multiple workers or processes.
+Request counts are updated atomically, so your remaining count is accurate even under concurrent requests from multiple workers or processes.

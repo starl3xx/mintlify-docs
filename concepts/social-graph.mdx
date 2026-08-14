@@ -1,7 +1,7 @@
 ---
 title: "The Social Graph: Walletlink's Persistent Profile Store"
 sidebarTitle: "Social Graph"
-description: "Learn how Walletlink's social graph permanently stores wallet-to-social mappings, how it's built over time, and why it makes every lookup faster and smarter."
+description: "Learn how Walletlink's social graph permanently stores wallet-to-social mappings, speeds up future lookups, and builds shared match intelligence."
 ---
 
 The social graph is the backbone of every lookup you run on Walletlink. Rather than querying external APIs from scratch each time you upload a wallet list, Walletlink maintains a continuously growing, persistent database of wallet addresses and their associated social profiles. Every wallet that passes through a lookup—whether a match was found or not—contributes to this shared intelligence layer, making future lookups faster, cheaper, and more accurate for everyone.
@@ -38,7 +38,7 @@ Every time you run a lookup, the results are written back to the social graph. P
 A daily background job sweeps the entire Farcaster network using Neynar's bulk FID API, ingesting every verified and custody Ethereum address with its associated username and follower count. This means wallets belonging to active Farcaster users are often already in the graph before you ever look them up.
 
 ### 3. ENS On-Chain Harvest
-A daily cron job scans Ethereum mainnet for `TextChanged` log events on ENS resolvers, capturing `com.twitter` and `com.github` text records set directly on-chain. Because wallet owners set these records themselves, they represent the highest-confidence Twitter attribution available.
+A daily background job monitors ENS resolvers on Ethereum mainnet for updated `com.twitter` and `com.github` text records set directly on-chain. Because wallet owners set these records themselves, they represent the highest-confidence Twitter attribution available.
 
 <Tip>
   Records harvested from ENS on-chain carry the **highest quality scores** in the graph. If a wallet holder has set their Twitter handle in their ENS resolver, that link is captured automatically—no manual lookup required.

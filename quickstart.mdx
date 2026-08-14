@@ -64,10 +64,10 @@ Walletlink requires no account and no configuration to run your first lookup. Th
 
     | Stage | What happens |
     |-------|-------------|
-    | **Cache** | Checks the 24-hour result cache and the permanent social graph for wallets already resolved. |
-    | **Farcaster** | Queries Neynar's batch API to find Farcaster usernames, follower counts, and linked Twitter handles for up to 200 wallets per request. |
-    | **Web3.bio** | Enriches wallets not yet matched with Twitter with cross-platform profile data (ENS, Lens, GitHub). |
-    | **ENS** | Optionally reads on-chain ENS text records for verified `com.twitter` and `com.github` handles. |
+    | **Cache** | Checks previously resolved wallets so known addresses return instantly without re-querying. |
+    | **Farcaster** | Searches the Farcaster protocol for usernames, follower counts, and linked Twitter handles. |
+    | **Cross-platform** | Enriches wallets not yet matched with data from Web3 profile registries (ENS, Lens, GitHub, Twitter). |
+    | **ENS** | Optionally reads on-chain ENS text records directly for the highest-confidence Twitter and GitHub handles. |
 
     A live progress bar shows how many wallets have been processed. You can close the tab and come back — the job keeps running in the background, and your progress is saved automatically.
 

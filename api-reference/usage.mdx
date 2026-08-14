@@ -1,13 +1,13 @@
 ---
-title: "API Usage — Credits, Limits, and Request History"
+title: "API Usage — Credits, Rate Limits, and Request History"
 sidebarTitle: "Usage"
-description: "Retrieve real-time credit consumption, rate limit status, and per-endpoint request breakdowns for your Walletlink API key."
+description: "Retrieve real-time credit consumption, rate limit window status, and per-endpoint request breakdowns for your Walletlink API key. Free to call."
 ---
 
 The usage endpoint gives you complete visibility into your API key's activity so you can track spending, debug rate limit errors, and plan capacity. It returns your plan's configured limits, the live state of your minute, day, and month rate limit windows, and aggregated usage metrics for any period you choose. Call it from your monitoring stack to alert on approaching limits, or query it at the start of a large batch job to confirm you have enough credits remaining.
 
 <Note>
-  This endpoint costs **0 credits**. Calling it does not consume any credits or count against your rate limits. The response is scoped to the authenticated API key — you cannot query usage for other keys.
+  This endpoint costs **0 credits** and does not reduce your credit balance. The response is scoped to the authenticated API key — you cannot query usage for other keys.
 </Note>
 
 ## Endpoint
@@ -33,11 +33,11 @@ GET https://walletlink.social/api/v1/usage
 <CodeGroup>
 ```bash curl
 # Default: monthly usage summary
-curl -G https://walletlink.social/api/v1/usage \
+curl https://walletlink.social/api/v1/usage \
   -H "Authorization: Bearer wts_live_xxxxxxxx"
 
 # Last 24 hours
-curl -G "https://walletlink.social/api/v1/usage?period=day" \
+curl "https://walletlink.social/api/v1/usage?period=day" \
   -H "Authorization: Bearer wts_live_xxxxxxxx"
 ```
 
@@ -272,5 +272,7 @@ console.log(`Average latency: ${data.usage.avg_latency_ms}ms`);
 | Status | Code | Description |
 |---|---|---|
 | `400` | `INVALID_PARAMETER` | The `period` query parameter is not `day`, `week`, or `month` |
-| `401` | `UNAUTHORIZED` | Missing or invalid `Authorization` header |
+| `401` | `MISSING_API_KEY` | No `Authorization` header was provided |
+| `401` | `INVALID_API_KEY` | The API key is invalid or has been revoked |
+| `429` | `RATE_LIMIT_EXCEEDED` | You have exceeded your plan's per-minute request limit |
 | `503` | `SERVICE_UNAVAILABLE` | Temporary database outage — retry with exponential backoff |

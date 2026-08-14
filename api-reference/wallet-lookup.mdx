@@ -1,7 +1,7 @@
 ---
-title: "Single Wallet Lookup — Resolve One Address"
+title: "Single Wallet Lookup — Resolve an Ethereum Address"
 sidebarTitle: "Single Wallet"
-description: "Resolve a single Ethereum wallet address to its linked social profiles including Twitter/X, Farcaster, ENS, Lens, and GitHub."
+description: "Resolve a single Ethereum wallet address to its linked social profiles including Twitter/X handle, Farcaster username, ENS name, Lens, and GitHub."
 ---
 
 The single wallet lookup endpoint is the fastest way to resolve one Ethereum address to its associated social identity. You pass a checksummed or lowercase hex address in the URL path, and Walletlink returns every social profile it has indexed for that wallet — including Twitter/X handle, Farcaster username, ENS name, Lens handle, and GitHub username — aggregated from Web3.bio, Neynar, and on-chain ENS text records.
@@ -32,7 +32,7 @@ GET https://walletlink.social/api/v1/wallet/{address}
 
 <CodeGroup>
 ```bash curl
-curl -G https://walletlink.social/api/v1/wallet/0xd8dA6BF26964aF9D7eEd9e03E53415D37aA96045 \
+curl https://walletlink.social/api/v1/wallet/0xd8dA6BF26964aF9D7eEd9e03E53415D37aA96045 \
   -H "Authorization: Bearer wts_live_xxxxxxxx"
 ```
 
@@ -239,7 +239,7 @@ Every response includes rate limit headers regardless of the HTTP status code:
 | Status | Code | Description |
 |---|---|---|
 | `400` | `INVALID_ADDRESS` | The address is not a valid `0x`-prefixed 40-character hex string |
-| `401` | `UNAUTHORIZED` | Missing or invalid `Authorization` header |
-| `403` | `PLAN_LIMIT_EXCEEDED` | Your plan's monthly or daily credit limit has been reached |
-| `429` | `RATE_LIMITED` | You have exceeded your plan's per-minute request limit |
+| `401` | `MISSING_API_KEY` | No `Authorization` header was provided |
+| `401` | `INVALID_API_KEY` | The API key is invalid or has been revoked |
+| `429` | `RATE_LIMIT_EXCEEDED` | You have exceeded your plan's per-minute, daily, or monthly request limit |
 | `503` | `SERVICE_UNAVAILABLE` | Temporary database outage — retry with exponential backoff |
